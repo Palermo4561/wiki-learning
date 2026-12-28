@@ -16,6 +16,7 @@ export interface GenerateOptions {
   signal?: AbortSignal;
   onStatus?: (status: 'checking' | 'starting' | 'generating') => void;
   onDownloadProgress?: (percent: number) => void;
+  responseConstraint?: Record<string, unknown>;
 }
 
 export interface TextGenerationProvider {

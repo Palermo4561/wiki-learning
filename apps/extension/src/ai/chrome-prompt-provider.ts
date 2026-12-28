@@ -62,7 +62,10 @@ export class ChromePromptProvider implements TextGenerationProvider {
       });
 
       onStatus?.('generating');
-      return await session.prompt(prompt, { signal });
+      return await session.prompt(prompt, {
+        signal,
+        responseConstraint: options.responseConstraint,
+      });
     } catch (error) {
       throw asProviderError(error, signal);
     } finally {
