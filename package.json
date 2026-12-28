@@ -1,0 +1,13 @@
+{
+  "name": "wikipedia-learning",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/extension",
+    "evals"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present"
+  }
+}
