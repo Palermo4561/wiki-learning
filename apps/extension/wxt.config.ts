@@ -7,4 +7,8 @@ export default defineConfig({
     description: 'Practice and retain what you learn on Wikipedia.',
     version: '0.1.0',
   },
+  webExt: {
+    // Use the user's normal Chrome profile by loading the unpacked build manually.
+    disabled: true,
+  },
 });

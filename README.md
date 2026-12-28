@@ -27,11 +27,13 @@ npm run typecheck
 npm run build
 ```
 
-Start the extension in Chrome development mode:
+Start the extension development server:
 
 ```sh
-npm run dev --workspace @wiki-learning/extension
+npm run dev:extension
 ```
+
+WXT does not launch its own temporary Chrome profile. To test with your normal signed-in Chrome profile, open `chrome://extensions`, enable Developer mode, choose **Load unpacked**, and select `apps/extension/.output/chrome-mv3`. Reload the extension there after changing files.
 
 Start the local evaluation harness:
 
