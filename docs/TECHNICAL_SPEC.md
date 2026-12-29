@@ -72,15 +72,15 @@ The active per-paragraph unit flow is deterministic and does not require AI setu
 
 ### 3.2 Immediate quiz flow
 
-Clicking a partition button generates a quiz from that partition only (article/section labels may clarify context). Adapt length and question mix to information density and semantic complexity; avoid arbitrary fixed counts or trivial trivia. Default to short quizzes, with more questions for dense passages.
+Clicking a paragraph-unit button generates a quiz from that unit only (article/section labels may clarify context). Adapt question count and selection to information density and semantic complexity; avoid trivial trivia. Default to short quizzes, with more questions for dense passages.
 
-The current extension flow generates a short collection of questions on demand from the selected paragraph unit. Use multiple-choice and fill-in-the-blank questions, with the number adapted to the unit's information density while keeping the default quiz short. Present questions sequentially in the inline Shadow DOM panel.
+The current extension flow generates a short collection of multiple-choice questions on demand from the selected paragraph unit. Adapt the count to the unit's information density while keeping the default quiz short. Present questions sequentially in the inline Shadow DOM panel. The active prompt profile is MCQ-only and uses the shared grounding, accuracy, clarity, and question-quality rules.
 
-Multiple-choice questions have one correct option and plausible, distinct distractors. Grade them deterministically by option ID. Fill-in-the-blank questions have one or more accepted answers; grade deterministically after trimming, collapsing whitespace, ignoring case, and normalizing basic punctuation. Do not make another model call to grade an answer.
+Multiple-choice questions have one correct option and plausible, distinct distractors. Grade them deterministically by option ID. Do not make another model call to grade an answer. The previous mixed multiple-choice and fill-in-the-blank prompt/schema profile is preserved as inactive code for possible later reactivation; it is not used in the active extension flow.
 
 After each answer submission, show whether it was correct, the reference answer, and a short explanation. Show progress through the quiz and a completion state after every question has been answered or explicitly revealed and assessed. Completed immediate quizzes are practice only: they do not update FSRS, persist learner answers, or implicitly save studied material. The explicit **Save studied material** flow remains separate.
 
-Validate generated output before rendering: enforce supported question types and bounded text, valid unique multiple-choice options with exactly one correct option, and nonempty accepted fill-in-the-blank answers. Render all model output as text, never HTML. On generation or validation failure, offer inline retry or skip; unsupported AI must not block reading.
+Validate generated output before rendering: enforce MCQ-only question types and bounded text, valid unique options with exactly one correct option, and no duplicate questions. Render all model output as text, never HTML. On generation or validation failure, offer inline retry or skip; unsupported AI must not block reading.
 
 A completed quiz means the user has answered or explicitly revealed/assessed all its questions. Offer retry, close, and explicit **Save studied material**. Guest users can generate, complete and cumulatively review quizzes in the current page session; saving requires sign-in. Sign-in/save failures must retain in-memory material while the page remains open and provide a retry.
 

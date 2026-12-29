@@ -1,7 +1,7 @@
 import type { z } from 'zod';
-import type { immediateQuestionSchema } from '../ai/schemas/immediate-quiz';
+import type { mixedImmediateQuestionSchema } from '../ai/schemas/immediate-quiz-mixed';
 
-type ImmediateQuestion = z.infer<typeof immediateQuestionSchema>;
+type ImmediateQuestion = z.infer<typeof mixedImmediateQuestionSchema>;
 
 function normalizeAnswer(value: string): string {
   return value.toLocaleLowerCase().replace(/[^\p{L}\p{N}\s]/gu, '').replace(/\s+/gu, ' ').trim();

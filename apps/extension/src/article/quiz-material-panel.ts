@@ -91,8 +91,8 @@ export function showQuizMaterialPanel(
   });
 }
 import type { z } from 'zod';
-import type { immediateQuizSchema } from '../ai/schemas/immediate-quiz';
+import type { mixedImmediateQuizSchema } from '../ai/schemas/immediate-quiz-mixed';
 import { gradeImmediateQuestion } from './quiz-grading';
 
-type ImmediateQuiz = z.infer<typeof immediateQuizSchema>;
+type ImmediateQuiz = z.infer<typeof mixedImmediateQuizSchema>;
 
