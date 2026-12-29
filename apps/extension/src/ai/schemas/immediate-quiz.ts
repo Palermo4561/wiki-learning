@@ -1,13 +1,42 @@
 import { z } from 'zod';
 
-export const immediateQuizSchema = z.object({
+const multipleChoiceSchema = z.object({
+  type: z.literal('multiple_choice'),
   question: z.string().trim().min(1).max(500),
-  answer: z.string().trim().min(1).max(1000),
+  options: z.array(z.object({ id: z.string().trim().min(1).max(40), text: z.string().trim().min(1).max(250) }).strict()).min(2).max(6),
+  correctOptionId: z.string().trim().min(1),
+  explanation: z.string().trim().min(1).max(1000),
+}).strict().superRefine((question, ctx) => {
+  const ids = question.options.map((option) => option.id);
+  const texts = question.options.map((option) => option.text.toLocaleLowerCase());
+  if (new Set(ids).size !== ids.length) ctx.addIssue({ code: 'custom', message: 'Option IDs must be unique.' });
+  if (new Set(texts).size !== texts.length) ctx.addIssue({ code: 'custom', message: 'Option text must be distinct.' });
+  if (!ids.includes(question.correctOptionId)) ctx.addIssue({ code: 'custom', message: 'Correct option ID must reference an option.' });
+});
+
+const fillBlankSchema = z.object({
+  type: z.literal('fill_blank'),
+  question: z.string().trim().min(1).max(500).refine((question) => /_{2,}|\[blank\]|\(blank\)/iu.test(question), 'Question must contain a visible blank.'),
+  acceptedAnswers: z.array(z.string().trim().min(1).max(250)).min(1).max(5),
   explanation: z.string().trim().min(1).max(1000),
 }).strict();
 
+export const immediateQuestionSchema = z.discriminatedUnion('type', [multipleChoiceSchema, fillBlankSchema]);
+export const immediateQuizSchema = z.object({ questions: z.array(immediateQuestionSchema).min(1).max(5) }).strict()
+  .superRefine((quiz, ctx) => {
+    const normalized = quiz.questions.map((item) => item.question.toLocaleLowerCase().replace(/[^\p{L}\p{N}\s]/gu, '').replace(/\s+/gu, ' ').trim());
+    if (new Set(normalized).size !== normalized.length) {
+      ctx.addIssue({ code: 'custom', path: ['questions'], message: 'Questions must not be duplicates.' });
+    }
+  });
+
+const questionConstraint = {
+  oneOf: [
+    { type:'object', properties:{ type:{const:'multiple_choice'}, question:{type:'string'}, options:{type:'array',minItems:2,maxItems:6,items:{type:'object',properties:{id:{type:'string'},text:{type:'string'}},required:['id','text'],additionalProperties:false}}, correctOptionId:{type:'string'}, explanation:{type:'string'} }, required:['type','question','options','correctOptionId','explanation'], additionalProperties:false },
+    { type:'object', properties:{ type:{const:'fill_blank'}, question:{type:'string'}, acceptedAnswers:{type:'array',minItems:1,maxItems:5,items:{type:'string'}}, explanation:{type:'string'} }, required:['type','question','acceptedAnswers','explanation'], additionalProperties:false },
+  ],
+};
 export const immediateQuizConstraint: Record<string, unknown> = {
-  type: 'object', properties: {
-    question: { type: 'string' }, answer: { type: 'string' }, explanation: { type: 'string' },
-  }, required: ['question', 'answer', 'explanation'], additionalProperties: false,
+  type: 'object', properties: { questions: { type: 'array', minItems: 1, maxItems: 5, items: questionConstraint } },
+  required: ['questions'], additionalProperties: false,
 };

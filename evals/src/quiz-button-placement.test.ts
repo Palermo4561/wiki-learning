@@ -52,8 +52,9 @@ describe('showQuizMaterialPanel', () => {
     const dom = new JSDOM('<html><body><button>Generate quiz</button></body></html>');
     const anchor = dom.window.document.querySelector('button') as HTMLButtonElement;
     let reportStatus: ((status: string) => void) | undefined;
-    let resolveQuiz!: (quiz: { question: string; answer: string; explanation: string }) => void;
-    const pendingQuiz = new Promise<{ question: string; answer: string; explanation: string }>((resolve) => { resolveQuiz = resolve; });
+    const quiz = { questions: [{ type:'fill_blank' as const, question:'What happened?', acceptedAnswers:['An event.'], explanation:'The unit describes it.' }] };
+    let resolveQuiz!: (value: typeof quiz) => void;
+    const pendingQuiz = new Promise<typeof quiz>((resolve) => { resolveQuiz = resolve; });
     showQuizMaterialPanel(dom.window.document, ['Unit text'], anchor, (report) => {
       reportStatus = report;
       return pendingQuiz;
@@ -61,7 +62,7 @@ describe('showQuizMaterialPanel', () => {
     const dialog = dom.window.document.querySelector('[data-wiki-learning-panel-host]')?.shadowRoot?.querySelector('[role="dialog"]');
     reportStatus?.('Prompt API: generating…');
     expect(dialog?.textContent).toContain('Prompt API: generating…');
-    resolveQuiz({ question:'What happened?', answer:'An event.', explanation:'The unit describes it.' });
+    resolveQuiz(quiz);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(dialog?.textContent).toContain('What happened?');
     expect(dialog?.textContent).not.toContain('Prompt API: generating…');
@@ -70,7 +71,7 @@ describe('showQuizMaterialPanel', () => {
   it('mounts inline after the invoking button in Shadow DOM and closes by removing its host', async () => {
     const dom = new JSDOM('<html><body><button id="invoke">Generate quiz</button></body></html>');
     const anchor = dom.window.document.querySelector('#invoke') as HTMLButtonElement;
-    showQuizMaterialPanel(dom.window.document, ['Paragraph text'], anchor, async () => ({ question:'Q?', answer:'A', explanation:'Because.' }));
+    showQuizMaterialPanel(dom.window.document, ['Paragraph text'], anchor, async () => ({ questions: [{ type:'multiple_choice', question:'Q?', options:[{id:'a',text:'A'},{id:'b',text:'B'}], correctOptionId:'a', explanation:'Because.' }] }));
     await new Promise((resolve) => setTimeout(resolve, 0));
     const host = dom.window.document.querySelector('[data-wiki-learning-panel-host]');
     expect(anchor.nextElementSibling).toBe(host);

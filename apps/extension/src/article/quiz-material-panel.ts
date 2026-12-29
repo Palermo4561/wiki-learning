@@ -2,7 +2,7 @@ export function showQuizMaterialPanel(
   document: Document,
   paragraphTexts: readonly string[],
   anchor: HTMLButtonElement,
-  generate: (report: (status: string) => void) => Promise<{ question: string; answer: string; explanation: string }>,
+  generate: (report: (status: string) => void) => Promise<ImmediateQuiz>,
 ): void {
   document.querySelector('[data-wiki-learning-panel-host]')?.remove();
   const host = document.createElement('div');
@@ -28,20 +28,57 @@ export function showQuizMaterialPanel(
   close.focus();
   void generate((status) => { loading.textContent = status; }).then((quiz) => {
     if (!host.isConnected) return;
-    const question = document.createElement('h2');
-    question.textContent = quiz.question;
-    const answer = document.createElement('div');
-    answer.hidden = true;
-    const answerText = document.createElement('p');
-    answerText.textContent = quiz.answer;
-    const explanation = document.createElement('p');
-    explanation.textContent = quiz.explanation;
-    answer.append(answerText, explanation);
-    const reveal = document.createElement('button');
-    reveal.type = 'button'; reveal.textContent = 'Show answer';
-    reveal.addEventListener('click', () => { answer.hidden = false; reveal.remove(); });
-    content.replaceChildren(question, reveal, answer);
-    reveal.focus();
+    let index = 0;
+    function renderQuestion(feedback?: string) {
+      const item = quiz.questions[index]!;
+      const heading = document.createElement('h2');
+      heading.textContent = `Question ${index + 1} of ${quiz.questions.length}`;
+      const prompt = document.createElement('p');
+      prompt.textContent = item.question;
+      const form = document.createElement('form');
+      let readAnswer = () => '';
+      if (item.type === 'multiple_choice') {
+        const choices = document.createElement('div');
+        for (const option of item.options) {
+          const label = document.createElement('label');
+          const input = document.createElement('input');
+          input.type = 'radio'; input.name = 'answer'; input.value = option.id;
+          label.append(input, document.createTextNode(option.text));
+          choices.append(label, document.createElement('br'));
+        }
+        form.append(choices);
+        readAnswer = () => (form.querySelector<HTMLInputElement>('input:checked')?.value ?? '');
+      } else {
+        const input = document.createElement('input'); input.type = 'text'; input.name = 'answer'; input.autocomplete = 'off';
+        input.setAttribute('aria-label', 'Your answer');
+        form.append(input);
+        readAnswer = () => input.value;
+      }
+      const submit = document.createElement('button'); submit.type = 'submit'; submit.textContent = 'Check answer';
+      form.append(submit);
+      const status = document.createElement('p'); status.setAttribute('aria-live', 'polite');
+      if (feedback) status.textContent = feedback;
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const value = readAnswer();
+        const correct = gradeImmediateQuestion(item, value);
+        const reference = item.type === 'multiple_choice'
+          ? item.options.find((option) => option.id === item.correctOptionId)?.text ?? ''
+          : item.acceptedAnswers.join(' / ');
+        status.textContent = `${correct ? 'Correct.' : 'Not quite.'} Answer: ${reference} Explanation: ${item.explanation}`;
+        submit.disabled = true;
+        const next = document.createElement('button'); next.type = 'button';
+        next.textContent = index + 1 < quiz.questions.length ? 'Next question' : 'Finish quiz';
+        next.addEventListener('click', () => {
+          if (index + 1 < quiz.questions.length) { index += 1; renderQuestion(); }
+          else { content.textContent = `Quiz complete · ${quiz.questions.length} questions answered.`; }
+        });
+        form.append(next);
+      });
+      content.replaceChildren(heading, prompt, form, status);
+      (form.querySelector('input') as HTMLElement | null)?.focus();
+    }
+    renderQuestion();
   }).catch((error: unknown) => {
     if (!host.isConnected) return;
     const message = document.createElement('p');
@@ -53,3 +90,9 @@ export function showQuizMaterialPanel(
     content.replaceChildren(message, retry);
   });
 }
+import type { z } from 'zod';
+import type { immediateQuizSchema } from '../ai/schemas/immediate-quiz';
+import { gradeImmediateQuestion } from './quiz-grading';
+
+type ImmediateQuiz = z.infer<typeof immediateQuizSchema>;
+

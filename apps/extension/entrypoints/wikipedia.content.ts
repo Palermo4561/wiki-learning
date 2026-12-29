@@ -83,7 +83,10 @@ export default defineContentScript({
         const parsed: unknown = JSON.parse(raw);
         report('Checking response against quiz schema…');
         const result = immediateQuizSchema.safeParse(parsed);
-        if (!result.success) throw new Error('The model returned an invalid quiz. Try again.');
+        if (!result.success) {
+          const details = result.error.issues.map((issue) => `${issue.path.join('.') || 'quiz'}: ${issue.message}`).join('; ');
+          throw new Error(`Invalid quiz output (${details}). Try again.`);
+        }
         report('Quiz validated.');
         return result.data;
       });

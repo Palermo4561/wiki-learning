@@ -74,9 +74,13 @@ The active per-paragraph unit flow is deterministic and does not require AI setu
 
 Clicking a partition button generates a quiz from that partition only (article/section labels may clarify context). Adapt length and question mix to information density and semantic complexity; avoid arbitrary fixed counts or trivial trivia. Default to short quizzes, with more questions for dense passages.
 
-The current extension flow generates one short question on demand from the selected paragraph unit. Show the question and reveal its answer and explanation in an inline Shadow DOM panel after the unit button. Validate model output before rendering; provide an inline retry on generation or validation failure. Completion does not imply mastery of every fact.
+The current extension flow generates a short collection of questions on demand from the selected paragraph unit. Use multiple-choice and fill-in-the-blank questions, with the number adapted to the unit's information density while keeping the default quiz short. Present questions sequentially in the inline Shadow DOM panel.
 
-Planned question types include multiple choice, short answer, and vocabulary (term-to-definition or definition-to-term), with sequential or compact-panel presentation and deterministic grading where applicable.
+Multiple-choice questions have one correct option and plausible, distinct distractors. Grade them deterministically by option ID. Fill-in-the-blank questions have one or more accepted answers; grade deterministically after trimming, collapsing whitespace, ignoring case, and normalizing basic punctuation. Do not make another model call to grade an answer.
+
+After each answer submission, show whether it was correct, the reference answer, and a short explanation. Show progress through the quiz and a completion state after every question has been answered or explicitly revealed and assessed. Completed immediate quizzes are practice only: they do not update FSRS, persist learner answers, or implicitly save studied material. The explicit **Save studied material** flow remains separate.
+
+Validate generated output before rendering: enforce supported question types and bounded text, valid unique multiple-choice options with exactly one correct option, and nonempty accepted fill-in-the-blank answers. Render all model output as text, never HTML. On generation or validation failure, offer inline retry or skip; unsupported AI must not block reading.
 
 A completed quiz means the user has answered or explicitly revealed/assessed all its questions. Offer retry, close, and explicit **Save studied material**. Guest users can generate, complete and cumulatively review quizzes in the current page session; saving requires sign-in. Sign-in/save failures must retain in-memory material while the page remains open and provide a retry.
 
