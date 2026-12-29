@@ -5,7 +5,7 @@ import {
   type ArticleExtractionDiagnostics,
   type ArticleExtractionResponse,
 } from '../../src/article/extract-paragraphs';
-import { partitionArticleSections, type SectionPartition } from '../../src/ai/partition-article';
+import { partitionParagraphsIndividually, type SectionPartition } from '../../src/ai/partition-paragraphs';
 import {
   sendArticleExtractionRequest,
   WIKIPEDIA_CONTENT_SCRIPT_PATH,
@@ -57,10 +57,8 @@ function Popup() {
       }
       if (!response.ok) throw new Error(response.error);
       setInspection(response.diagnostics);
-      setPartitions(await partitionArticleSections(response.article, chromePromptProvider, (progress) => {
-        setPartitionProgress(`Partitioning section ${progress.sectionIndex}/${progress.sectionCount}: ${progress.sectionHeading}${progress.attempt > 1 ? ' (retry)' : ''}`);
-      }));
-      setPartitionProgress('Partitioning complete.');
+      setPartitions(partitionParagraphsIndividually(response.article));
+      setPartitionProgress('Paragraph units ready.');
     } catch (error) {
       setInspectionError(error instanceof Error
         ? error.message
