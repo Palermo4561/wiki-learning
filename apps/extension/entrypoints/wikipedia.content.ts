@@ -70,11 +70,12 @@ export default defineContentScript({
       if (!id) return;
       const unit = unitsByButtonId.get(id) ?? [id];
       const paragraphTexts = unit.map((paragraphId) => paragraphElements.get(paragraphId)?.textContent?.trim() ?? '');
-      showQuizMaterialPanel(document, paragraphTexts, target, async (report) => {
+      showQuizMaterialPanel(document, paragraphTexts, target, async (report, signal) => {
         report('Checking Prompt API availability…');
         const availability = await chromePromptProvider.getAvailability();
         report(`Prompt API availability: ${availability}. Creating model session…`);
         const raw = await chromePromptProvider.generate(buildImmediateQuizPrompt(paragraphTexts), {
+          signal,
           responseConstraint: immediateQuizConstraint,
           onStatus: (status) => report(`Prompt API: ${status}…`),
           onDownloadProgress: (percent) => report(`Downloading on-device model: ${percent}%`),

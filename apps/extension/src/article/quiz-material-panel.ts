@@ -2,11 +2,19 @@ export function showQuizMaterialPanel(
   document: Document,
   paragraphTexts: readonly string[],
   anchor: HTMLButtonElement,
-  generate: (report: (status: string) => void) => Promise<ImmediateQuiz>,
+  generate: (report: (status: string) => void, signal: AbortSignal) => Promise<ImmediateQuiz>,
 ): void {
-  document.querySelector('[data-wiki-learning-panel-host]')?.remove();
+  const previousHost = document.querySelector<HTMLElement>('[data-wiki-learning-panel-host]');
+  if (previousHost) {
+    const previousPanel = activePanels.get(previousHost);
+    previousPanel?.abortController.abort();
+    previousHost.remove();
+    previousPanel?.anchor.setAttribute('aria-expanded', 'false');
+  }
   const host = document.createElement('div');
   host.dataset.wikiLearningPanelHost = 'true';
+  const abortController = new AbortController();
+  activePanels.set(host, { abortController, anchor });
   const shadow = host.attachShadow({ mode: 'open' });
   const style = document.createElement('style');
   style.textContent = `:host{all:initial;display:block}section{margin:12px 0;padding:16px;background:#fff;color:#202122;border:1px solid #a7a9ac;box-shadow:0 2px 8px #0002;font:15px/1.5 system-ui,sans-serif}button{font:inherit;padding:6px 10px;cursor:pointer}`;
@@ -16,7 +24,11 @@ export function showQuizMaterialPanel(
   const close = document.createElement('button');
   close.type = 'button';
   close.textContent = 'Close';
-  close.addEventListener('click', () => { host.remove(); anchor.setAttribute('aria-expanded', 'false'); });
+  close.addEventListener('click', () => {
+    abortController.abort();
+    host.remove();
+    anchor.setAttribute('aria-expanded', 'false');
+  });
   const content = document.createElement('div');
   const loading = document.createElement('p');
   loading.textContent = 'Creating a question…';
@@ -26,7 +38,7 @@ export function showQuizMaterialPanel(
   anchor.setAttribute('aria-expanded', 'true');
   anchor.insertAdjacentElement('afterend', host);
   close.focus();
-  void generate((status) => { loading.textContent = status; }).then((quiz) => {
+  void generate((status) => { loading.textContent = status; }, abortController.signal).then((quiz) => {
     if (!host.isConnected) return;
     let index = 0;
     function renderQuestion(feedback?: string) {
@@ -95,4 +107,6 @@ import type { mixedImmediateQuizSchema } from '../ai/schemas/immediate-quiz-mixe
 import { gradeImmediateQuestion } from './quiz-grading';
 
 type ImmediateQuiz = z.infer<typeof mixedImmediateQuizSchema>;
+
+const activePanels = new WeakMap<HTMLElement, { abortController: AbortController; anchor: HTMLButtonElement }>();
 
