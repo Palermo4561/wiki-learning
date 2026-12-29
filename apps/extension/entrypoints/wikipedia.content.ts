@@ -1,6 +1,7 @@
 import {
   ARTICLE_EXTRACTION_REQUEST,
-  getArticleExtractionDiagnostics,
+  extractVisibleArticleParagraphs,
+  type ArticleExtractionDiagnostics,
   type ArticleExtractionResponse,
 } from '../src/article/extract-paragraphs';
 
@@ -12,9 +13,25 @@ export default defineContentScript({
       if (!('type' in message) || message.type !== ARTICLE_EXTRACTION_REQUEST) return false;
 
       try {
+        const article = extractVisibleArticleParagraphs(document);
+        const sectionCounts = new Map<string, ArticleExtractionDiagnostics['sections'][number]>();
+        for (const paragraph of article.paragraphs) {
+          const section = sectionCounts.get(paragraph.sectionId);
+          if (section) section.paragraphCount += 1;
+          else sectionCounts.set(paragraph.sectionId, {
+            id: paragraph.sectionId,
+            heading: paragraph.sectionHeading,
+            paragraphCount: 1,
+          });
+        }
         const response: ArticleExtractionResponse = {
           ok: true,
-          diagnostics: getArticleExtractionDiagnostics(document),
+          article,
+          diagnostics: {
+            title: article.title,
+            totalParagraphs: article.paragraphs.length,
+            sections: [...sectionCounts.values()],
+          },
         };
         sendResponse(response);
       } catch (error) {

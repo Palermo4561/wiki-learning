@@ -11,11 +11,15 @@ export async function sendArticleExtractionRequest(
   sendMessage: (tabId: number, request: { type: string }) => Promise<unknown>,
   injectContentScript: () => Promise<void>,
 ): Promise<unknown> {
+  let response: unknown;
   try {
-    return await sendMessage(tabId, request);
+    response = await sendMessage(tabId, request);
   } catch (error) {
     if (!isMissingContentScriptReceiver(error)) throw error;
-    await injectContentScript();
-    return sendMessage(tabId, request);
   }
+
+  // A stale listener ignores the versioned request and resolves without a response.
+  if (response !== undefined) return response;
+  await injectContentScript();
+  return sendMessage(tabId, request);
 }

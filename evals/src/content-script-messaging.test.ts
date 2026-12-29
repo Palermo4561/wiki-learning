@@ -32,4 +32,18 @@ describe('sendArticleExtractionRequest', () => {
 
     expect(injectContentScript).not.toHaveBeenCalled();
   });
+
+  it('injects once when a stale listener does not answer the versioned request', async () => {
+    const sendMessage = vi.fn().mockResolvedValueOnce(undefined).mockResolvedValueOnce({ ok: true });
+    const injectContentScript = vi.fn().mockResolvedValue(undefined);
+
+    await expect(sendArticleExtractionRequest(
+      42,
+      { type: 'inspect-v2' },
+      sendMessage,
+      injectContentScript,
+    )).resolves.toEqual({ ok: true });
+    expect(injectContentScript).toHaveBeenCalledOnce();
+    expect(sendMessage).toHaveBeenCalledTimes(2);
+  });
 });
