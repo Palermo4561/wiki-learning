@@ -10,15 +10,18 @@ export default defineContentScript({
   matches: ['https://en.wikipedia.org/wiki/*'],
   main() {
     const paragraphElements = new Map<string, HTMLParagraphElement>();
+    const unitsByButtonId = new Map<string, string[]>();
     browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
       if (sender.id !== browser.runtime.id || !message || typeof message !== 'object') return false;
       if (!('type' in message)) return false;
 
       if (message.type === 'wiki-learning:insert-paragraph-buttons:v1') {
-        const ids: string[] = 'paragraphIds' in message && Array.isArray(message.paragraphIds)
-          ? (message.paragraphIds as unknown[]).filter((id: unknown): id is string => typeof id === 'string')
+        const units: string[][] = 'units' in message && Array.isArray(message.units)
+          ? (message.units as unknown[]).filter((unit): unit is string[] => Array.isArray(unit) && unit.every((id) => typeof id === 'string'))
           : [];
-        const inserted = insertQuizButtons(paragraphElements, ids, document);
+        unitsByButtonId.clear();
+        for (const unit of units) if (unit.length) unitsByButtonId.set(unit[unit.length - 1]!, unit);
+        const inserted = insertQuizButtons(paragraphElements, units, document);
         sendResponse({ ok: true, inserted });
         return false;
       }
@@ -55,6 +58,30 @@ export default defineContentScript({
         sendResponse(response);
       }
       return false;
+    });
+    document.addEventListener('click', (event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLButtonElement)) return;
+      const id = target.dataset.wikiLearningButtonFor;
+      if (!id) return;
+      const unit = unitsByButtonId.get(id) ?? [id];
+      let panel = document.querySelector<HTMLElement>('[data-wiki-learning-panel]');
+      if (!panel) {
+        panel = document.createElement('section');
+        panel.dataset.wikiLearningPanel = 'true';
+        panel.setAttribute('role', 'dialog');
+        panel.setAttribute('aria-label', 'Quiz material');
+        Object.assign(panel.style, { position:'fixed', right:'20px', bottom:'20px', zIndex:'2147483647', width:'min(420px, calc(100vw - 40px))', maxHeight:'60vh', overflow:'auto', padding:'16px', background:'white', color:'#202122', border:'1px solid #a7a9ac', boxShadow:'0 4px 18px #0003', font:'15px/1.5 system-ui,sans-serif' });
+        document.documentElement.append(panel);
+      }
+      const close = document.createElement('button');
+      close.type = 'button'; close.textContent = 'Close'; close.addEventListener('click', () => panel?.remove());
+      panel.replaceChildren(close, ...unit.map((paragraphId) => {
+        const p = document.createElement('p');
+        p.textContent = paragraphElements.get(paragraphId)?.textContent?.trim() ?? '';
+        return p;
+      }));
+      close.focus();
     });
   },
 });

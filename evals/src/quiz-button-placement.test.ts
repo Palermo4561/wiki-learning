@@ -24,7 +24,7 @@ describe('insertQuizButtons', () => {
     const ids = getQuizButtonParagraphIds(sections);
 
     expect(ids).toEqual(['p2']);
-    expect(insertQuizButtons(new Map([['p1', first], ['p2', last]]), ids, dom.window.document)).toBe(1);
+    expect(insertQuizButtons(new Map([['p1', first], ['p2', last]]), [ids], dom.window.document)).toBe(1);
     expect(last.nextElementSibling?.textContent).toBe('Generate quiz');
     expect(first.nextElementSibling).toBe(last);
   });
@@ -32,7 +32,7 @@ describe('insertQuizButtons', () => {
   it('places one button after the requested paragraph and ignores unknown IDs', () => {
     const dom = new JSDOM('<p id="one">One</p><p id="two">Two</p>');
     const one = dom.window.document.querySelector('#one') as HTMLParagraphElement;
-    expect(insertQuizButtons(new Map([['p1', one]]), ['p1','missing'], dom.window.document)).toBe(1);
+    expect(insertQuizButtons(new Map([['p1', one]]), [['p1','missing']], dom.window.document)).toBe(1);
     expect(one.nextElementSibling?.textContent).toBe('Generate quiz');
   });
 
@@ -40,8 +40,8 @@ describe('insertQuizButtons', () => {
     const dom = new JSDOM('<p>Text</p>');
     const paragraph = dom.window.document.querySelector('p') as HTMLParagraphElement;
     const elements = new Map([['p1', paragraph]]);
-    expect(insertQuizButtons(elements, ['p1'], dom.window.document)).toBe(1);
-    expect(insertQuizButtons(elements, ['p1'], dom.window.document)).toBe(0);
+    expect(insertQuizButtons(elements, [['p1']], dom.window.document)).toBe(1);
+    expect(insertQuizButtons(elements, [['p1']], dom.window.document)).toBe(0);
     expect(dom.window.document.querySelectorAll('button')).toHaveLength(1);
   });
 });
