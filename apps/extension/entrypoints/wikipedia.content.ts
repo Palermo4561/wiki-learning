@@ -5,6 +5,10 @@ import {
   type ArticleExtractionResponse,
 } from '../src/article/extract-paragraphs';
 import { insertQuizButtons } from '../src/article/insert-quiz-buttons';
+import { showQuizMaterialPanel } from '../src/article/quiz-material-panel';
+import { chromePromptProvider } from '../src/ai/chrome-prompt-provider';
+import { buildImmediateQuizPrompt } from '../src/ai/prompts/immediate-quiz';
+import { immediateQuizConstraint, immediateQuizSchema } from '../src/ai/schemas/immediate-quiz';
 
 export default defineContentScript({
   matches: ['https://en.wikipedia.org/wiki/*'],
@@ -65,23 +69,24 @@ export default defineContentScript({
       const id = target.dataset.wikiLearningButtonFor;
       if (!id) return;
       const unit = unitsByButtonId.get(id) ?? [id];
-      let panel = document.querySelector<HTMLElement>('[data-wiki-learning-panel]');
-      if (!panel) {
-        panel = document.createElement('section');
-        panel.dataset.wikiLearningPanel = 'true';
-        panel.setAttribute('role', 'dialog');
-        panel.setAttribute('aria-label', 'Quiz material');
-        Object.assign(panel.style, { position:'fixed', right:'20px', bottom:'20px', zIndex:'2147483647', width:'min(420px, calc(100vw - 40px))', maxHeight:'60vh', overflow:'auto', padding:'16px', background:'white', color:'#202122', border:'1px solid #a7a9ac', boxShadow:'0 4px 18px #0003', font:'15px/1.5 system-ui,sans-serif' });
-        document.documentElement.append(panel);
-      }
-      const close = document.createElement('button');
-      close.type = 'button'; close.textContent = 'Close'; close.addEventListener('click', () => panel?.remove());
-      panel.replaceChildren(close, ...unit.map((paragraphId) => {
-        const p = document.createElement('p');
-        p.textContent = paragraphElements.get(paragraphId)?.textContent?.trim() ?? '';
-        return p;
-      }));
-      close.focus();
+      const paragraphTexts = unit.map((paragraphId) => paragraphElements.get(paragraphId)?.textContent?.trim() ?? '');
+      showQuizMaterialPanel(document, paragraphTexts, target, async (report) => {
+        report('Checking Prompt API availability…');
+        const availability = await chromePromptProvider.getAvailability();
+        report(`Prompt API availability: ${availability}. Creating model session…`);
+        const raw = await chromePromptProvider.generate(buildImmediateQuizPrompt(paragraphTexts), {
+          responseConstraint: immediateQuizConstraint,
+          onStatus: (status) => report(`Prompt API: ${status}…`),
+          onDownloadProgress: (percent) => report(`Downloading on-device model: ${percent}%`),
+        });
+        report('Model response received. Parsing JSON…');
+        const parsed: unknown = JSON.parse(raw);
+        report('Checking response against quiz schema…');
+        const result = immediateQuizSchema.safeParse(parsed);
+        if (!result.success) throw new Error('The model returned an invalid quiz. Try again.');
+        report('Quiz validated.');
+        return result.data;
+      });
     });
   },
 });

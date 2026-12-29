@@ -74,7 +74,9 @@ The active per-paragraph unit flow is deterministic and does not require AI setu
 
 Clicking a partition button generates a quiz from that partition only (article/section labels may clarify context). Adapt length and question mix to information density and semantic complexity; avoid arbitrary fixed counts or trivial trivia. Default to short quizzes, with more questions for dense passages.
 
-Initial types: multiple choice (one correct option, plausible distinct distractors), short answer, and vocabulary (term-to-definition or definition-to-term). Show questions sequentially or in one compact panel; reveal answers/explanations after submission. Grade multiple choice deterministically. For free response, reveal a reference answer and let the learner mark recall; do not require another AI call. Never treat completion as mastery of every fact.
+The current extension flow generates one short question on demand from the selected paragraph unit. Show the question and reveal its answer and explanation in an inline Shadow DOM panel after the unit button. Validate model output before rendering; provide an inline retry on generation or validation failure. Completion does not imply mastery of every fact.
+
+Planned question types include multiple choice, short answer, and vocabulary (term-to-definition or definition-to-term), with sequential or compact-panel presentation and deterministic grading where applicable.
 
 A completed quiz means the user has answered or explicitly revealed/assessed all its questions. Offer retry, close, and explicit **Save studied material**. Guest users can generate, complete and cumulatively review quizzes in the current page session; saving requires sign-in. Sign-in/save failures must retain in-memory material while the page remains open and provide a retry.
 

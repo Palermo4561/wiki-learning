@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { getQuizButtonParagraphIds, type SectionQuizUnits } from '../../apps/extension/src/article/paragraph-quiz-units';
 import { insertQuizButtons } from '../../apps/extension/src/article/insert-quiz-buttons';
+import { showQuizMaterialPanel } from '../../apps/extension/src/article/quiz-material-panel';
 
 describe('quiz button paragraph selection', () => {
   it('uses only the final paragraph ID of quiz-worthy groups', () => {
@@ -32,7 +33,7 @@ describe('insertQuizButtons', () => {
   it('places one button after the requested paragraph and ignores unknown IDs', () => {
     const dom = new JSDOM('<p id="one">One</p><p id="two">Two</p>');
     const one = dom.window.document.querySelector('#one') as HTMLParagraphElement;
-    expect(insertQuizButtons(new Map([['p1', one]]), [['p1','missing']], dom.window.document)).toBe(1);
+    expect(insertQuizButtons(new Map([['p1', one]]), [['missing', 'p1']], dom.window.document)).toBe(1);
     expect(one.nextElementSibling?.textContent).toBe('Generate quiz');
   });
 
@@ -43,5 +44,40 @@ describe('insertQuizButtons', () => {
     expect(insertQuizButtons(elements, [['p1']], dom.window.document)).toBe(1);
     expect(insertQuizButtons(elements, [['p1']], dom.window.document)).toBe(0);
     expect(dom.window.document.querySelectorAll('button')).toHaveLength(1);
+  });
+});
+
+describe('showQuizMaterialPanel', () => {
+  it('shows a generation checkpoint, then replaces it with the generated question', async () => {
+    const dom = new JSDOM('<html><body><button>Generate quiz</button></body></html>');
+    const anchor = dom.window.document.querySelector('button') as HTMLButtonElement;
+    let reportStatus: ((status: string) => void) | undefined;
+    let resolveQuiz!: (quiz: { question: string; answer: string; explanation: string }) => void;
+    const pendingQuiz = new Promise<{ question: string; answer: string; explanation: string }>((resolve) => { resolveQuiz = resolve; });
+    showQuizMaterialPanel(dom.window.document, ['Unit text'], anchor, (report) => {
+      reportStatus = report;
+      return pendingQuiz;
+    });
+    const dialog = dom.window.document.querySelector('[data-wiki-learning-panel-host]')?.shadowRoot?.querySelector('[role="dialog"]');
+    reportStatus?.('Prompt API: generating…');
+    expect(dialog?.textContent).toContain('Prompt API: generating…');
+    resolveQuiz({ question:'What happened?', answer:'An event.', explanation:'The unit describes it.' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(dialog?.textContent).toContain('What happened?');
+    expect(dialog?.textContent).not.toContain('Prompt API: generating…');
+  });
+
+  it('mounts inline after the invoking button in Shadow DOM and closes by removing its host', async () => {
+    const dom = new JSDOM('<html><body><button id="invoke">Generate quiz</button></body></html>');
+    const anchor = dom.window.document.querySelector('#invoke') as HTMLButtonElement;
+    showQuizMaterialPanel(dom.window.document, ['Paragraph text'], anchor, async () => ({ question:'Q?', answer:'A', explanation:'Because.' }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const host = dom.window.document.querySelector('[data-wiki-learning-panel-host]');
+    expect(anchor.nextElementSibling).toBe(host);
+    expect(host?.shadowRoot?.querySelector('[role="dialog"]')?.textContent).toContain('Q?');
+    expect(dom.window.document.body.textContent).not.toContain('Paragraph text');
+    host?.shadowRoot?.querySelector('button')?.click();
+    expect(dom.window.document.querySelector('[data-wiki-learning-panel-host]')).toBeNull();
+    expect(anchor.getAttribute('aria-expanded')).toBe('false');
   });
 });
