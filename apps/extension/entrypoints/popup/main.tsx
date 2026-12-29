@@ -5,7 +5,7 @@ import {
   type ArticleExtractionDiagnostics,
   type ArticleExtractionResponse,
 } from '../../src/article/extract-paragraphs';
-import { partitionParagraphsIndividually, type SectionPartition } from '../../src/ai/partition-paragraphs';
+import { createParagraphQuizUnits, type SectionQuizUnits } from '../../src/article/paragraph-quiz-units';
 import {
   sendArticleExtractionRequest,
   WIKIPEDIA_CONTENT_SCRIPT_PATH,
@@ -20,18 +20,18 @@ function Popup() {
   const [result, setResult] = useState('');
   const [running, setRunning] = useState(false);
   const [inspection, setInspection] = useState<ArticleExtractionDiagnostics | null>(null);
-  const [partitions, setPartitions] = useState<SectionPartition[] | null>(null);
+  const [quizUnits, setQuizUnits] = useState<SectionQuizUnits[] | null>(null);
   const [inspectionError, setInspectionError] = useState('');
   const [inspecting, setInspecting] = useState(false);
-  const [partitionProgress, setPartitionProgress] = useState('');
+  const [unitStatus, setUnitStatus] = useState('');
   const controller = useRef<AbortController | null>(null);
 
   async function inspectCurrentArticle() {
     setInspecting(true);
     setInspection(null);
-    setPartitions(null);
+    setQuizUnits(null);
     setInspectionError('');
-    setPartitionProgress('Reading article…');
+    setUnitStatus('Reading article…');
     try {
       const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
       const tabId = tab?.id;
@@ -57,13 +57,13 @@ function Popup() {
       }
       if (!response.ok) throw new Error(response.error);
       setInspection(response.diagnostics);
-      setPartitions(partitionParagraphsIndividually(response.article));
-      setPartitionProgress('Paragraph units ready.');
+      setQuizUnits(createParagraphQuizUnits(response.article));
+      setUnitStatus('Paragraph units ready.');
     } catch (error) {
       setInspectionError(error instanceof Error
         ? error.message
         : 'Open an English Wikipedia article and try again.');
-      setPartitionProgress('Partitioning stopped.');
+      setUnitStatus('Couldn’t prepare paragraph units.');
     } finally {
       setInspecting(false);
     }
@@ -115,10 +115,10 @@ function Popup() {
       <section aria-label="Article extraction diagnostic">
         <h2>Wikipedia extraction check</h2>
         <button type="button" onClick={inspectCurrentArticle} disabled={inspecting}>
-          {inspecting ? 'Extracting and partitioning…' : 'Inspect and partition current article'}
+          {inspecting ? 'Reading article…' : 'Create paragraph quiz units'}
         </button>
-        <p>Article prose is sent to the popup transiently for on-device section partitioning and is not stored.</p>
-        {partitionProgress && <p role="status" aria-live="polite">{partitionProgress}</p>}
+        <p>Article prose is sent to the popup transiently to prepare paragraph quiz units and is not stored.</p>
+        {unitStatus && <p role="status" aria-live="polite">{unitStatus}</p>}
         {inspectionError && <p role="alert">{inspectionError}</p>}
         {inspection && <div>
           <p><strong>{inspection.title}</strong> · {inspection.totalParagraphs} paragraphs across {inspection.sections.length} sections</p>
@@ -128,9 +128,9 @@ function Popup() {
             ))}
           </ul>
         </div>}
-        {partitions && <div aria-label="Validated article partitions">
-          <h3>Validated quiz groups</h3>
-          {partitions.map((section) => <section key={section.sectionId}>
+        {quizUnits && <div aria-label="Paragraph quiz units">
+          <h3>Paragraph quiz units</h3>
+          {quizUnits.map((section) => <section key={section.sectionId}>
             <h4>{section.sectionHeading}</h4>
             <ul>
               {section.groups.map((group, index) => <li key={`${section.sectionId}-${index}`}>

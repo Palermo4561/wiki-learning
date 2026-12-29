@@ -44,7 +44,7 @@ export interface ArticleExtractionDiagnostics {
   }>;
 }
 
-export const ARTICLE_EXTRACTION_REQUEST = 'wiki-learning:inspect-article-extraction:v2';
+export const ARTICLE_EXTRACTION_REQUEST = 'wiki-learning:extract-article:v2';
 
 export type ArticleExtractionResponse =
   | { ok: true; article: ExtractedArticle; diagnostics: ArticleExtractionDiagnostics }

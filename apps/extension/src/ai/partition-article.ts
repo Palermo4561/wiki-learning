@@ -1,3 +1,4 @@
+// Deferred LLM partitioning pipeline. The active MVP flow uses deterministic paragraph quiz units.
 import { buildPartitionPrompt } from './prompts/partition';
 import {
   partitionResponseConstraint,
