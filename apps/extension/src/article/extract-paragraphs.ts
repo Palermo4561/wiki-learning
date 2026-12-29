@@ -87,7 +87,10 @@ function readText(element: Element): string {
   return normalizeWhitespace(clone.textContent ?? '');
 }
 
-export function extractVisibleArticleParagraphs(document: Document): ExtractedArticle {
+export function extractVisibleArticleParagraphs(
+  document: Document,
+  onParagraphElement?: (id: string, element: HTMLParagraphElement) => void,
+): ExtractedArticle {
   if (!isSelectedMainNamespace(document)) {
     throw new Error('The current page is not an English Wikipedia article in the main namespace.');
   }
@@ -123,12 +126,14 @@ export function extractVisibleArticleParagraphs(document: Document): ExtractedAr
 
     const text = readText(element);
     if (!text) continue;
+    const id = `paragraph-${String(paragraphs.length + 1).padStart(4, '0')}`;
     paragraphs.push({
-      id: `paragraph-${String(paragraphs.length + 1).padStart(4, '0')}`,
+      id,
       sectionId: currentSectionId,
       sectionHeading: currentSectionHeading,
       text,
     });
+    onParagraphElement?.(id, element as HTMLParagraphElement);
   }
 
   return { title, paragraphs };

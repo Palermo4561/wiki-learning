@@ -57,7 +57,16 @@ function Popup() {
       }
       if (!response.ok) throw new Error(response.error);
       setInspection(response.diagnostics);
-      setQuizUnits(createParagraphQuizUnits(response.article));
+      const nextUnits = createParagraphQuizUnits(response.article);
+      const finalParagraphIds = nextUnits.flatMap((section) => section.groups
+        .filter((group) => group.quizWorthy)
+        .map((group) => group.paragraphIds[group.paragraphIds.length - 1]));
+      const insertion = await browser.tabs.sendMessage(tabId, {
+        type: 'wiki-learning:insert-paragraph-buttons:v1',
+        paragraphIds: finalParagraphIds,
+      });
+      if (!insertion?.ok) throw new Error('Could not place quiz buttons on the article.');
+      setQuizUnits(nextUnits);
       setUnitStatus('Paragraph units ready.');
     } catch (error) {
       setInspectionError(error instanceof Error
