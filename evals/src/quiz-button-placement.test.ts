@@ -81,4 +81,74 @@ describe('showQuizMaterialPanel', () => {
     expect(dom.window.document.querySelector('[data-wiki-learning-panel-host]')).toBeNull();
     expect(anchor.getAttribute('aria-expanded')).toBe('false');
   });
+
+  it('grades selected MCQ answers and advances to the next question', async () => {
+    const dom = new JSDOM('<html><body><button>Generate quiz</button></body></html>');
+    const anchor = dom.window.document.querySelector('button') as HTMLButtonElement;
+    const quiz = { questions: [
+      { type:'multiple_choice' as const, question:'Which river?', options:[{id:'a',text:'Bode'},{id:'b',text:'Elbe'}], correctOptionId:'a', explanation:'The passage names the Bode.' },
+      { type:'multiple_choice' as const, question:'Which region?', options:[{id:'c',text:'Harz'},{id:'d',text:'Alps'}], correctOptionId:'c', explanation:'The passage names the Harz.' },
+    ] };
+    showQuizMaterialPanel(dom.window.document, ['Unit text'], anchor, async () => quiz);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const root = dom.window.document.querySelector('[data-wiki-learning-panel-host]')?.shadowRoot;
+    expect(root?.querySelector('h2')?.textContent).toBe('Question 1 of 2');
+    const firstChoices = root?.querySelectorAll<HTMLInputElement>('input[type="radio"]');
+    firstChoices?.[1]?.click();
+    root?.querySelector('form')?.dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+    expect(root?.textContent).toContain('Not quite. Answer: Bode Explanation: The passage names the Bode.');
+    const next = [...(root?.querySelectorAll('button') ?? [])].find((button) => button.textContent === 'Next question');
+    expect(next).toBeDefined();
+
+    next?.click();
+    expect(root?.querySelector('h2')?.textContent).toBe('Question 2 of 2');
+    root?.querySelector<HTMLInputElement>('input[type="radio"]')?.click();
+    root?.querySelector('form')?.dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+    expect(root?.textContent).toContain('Correct. Answer: Harz Explanation: The passage names the Harz.');
+  });
+
+  it('aborts pending generation when the panel is closed', async () => {
+    const dom = new JSDOM('<html><body><button>Generate quiz</button></body></html>');
+    const anchor = dom.window.document.querySelector('button') as HTMLButtonElement;
+    const quiz = { questions: [{ type:'multiple_choice' as const, question:'Q?', options:[{id:'a',text:'A'},{id:'b',text:'B'}], correctOptionId:'a', explanation:'Because.' }] };
+    let resolveQuiz!: (value: typeof quiz) => void;
+    let requestSignal: AbortSignal | undefined;
+    const pendingQuiz = new Promise<typeof quiz>((resolve) => { resolveQuiz = resolve; });
+    showQuizMaterialPanel(dom.window.document, ['Unit text'], anchor, (_report, signal) => {
+      requestSignal = signal;
+      return pendingQuiz;
+    });
+
+    const host = dom.window.document.querySelector('[data-wiki-learning-panel-host]');
+    host?.shadowRoot?.querySelector('button')?.click();
+    expect(requestSignal?.aborted).toBe(true);
+    resolveQuiz(quiz);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(dom.window.document.querySelector('[data-wiki-learning-panel-host]')).toBeNull();
+  });
+
+  it('aborts the previous request when a new quiz replaces its panel', async () => {
+    const dom = new JSDOM('<html><body><button id="first">First quiz</button><button id="second">Second quiz</button></body></html>');
+    const firstAnchor = dom.window.document.querySelector('#first') as HTMLButtonElement;
+    const secondAnchor = dom.window.document.querySelector('#second') as HTMLButtonElement;
+    let firstSignal: AbortSignal | undefined;
+    let rejectFirst!: (error: Error) => void;
+    const firstRequest = new Promise<never>((_resolve, reject) => { rejectFirst = reject; });
+    const secondQuiz = { questions: [{ type:'multiple_choice' as const, question:'Second question?', options:[{id:'a',text:'A'},{id:'b',text:'B'}], correctOptionId:'a', explanation:'Because.' }] };
+
+    showQuizMaterialPanel(dom.window.document, ['First unit'], firstAnchor, (_report, signal) => {
+      firstSignal = signal;
+      signal.addEventListener('abort', () => rejectFirst(new Error('Generation cancelled.')), { once: true });
+      return firstRequest;
+    });
+    showQuizMaterialPanel(dom.window.document, ['Second unit'], secondAnchor, async () => secondQuiz);
+
+    expect(firstSignal?.aborted).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const activeHost = dom.window.document.querySelector('[data-wiki-learning-panel-host]');
+    expect(activeHost?.shadowRoot?.textContent).toContain('Second question?');
+    expect(firstAnchor.getAttribute('aria-expanded')).toBe('false');
+    expect(secondAnchor.getAttribute('aria-expanded')).toBe('true');
+  });
 });
