@@ -9,6 +9,10 @@
   "scripts": {
     "dev:extension": "npm run dev --workspace=@wiki-learning/extension",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "build": "npm run build --workspaces --if-present"
+    "build": "npm run build --workspaces --if-present",
+    "postinstall": "patch-package"
+  },
+  "devDependencies": {
+    "patch-package": "^8.0.1"
   }
 }
