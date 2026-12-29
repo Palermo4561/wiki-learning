@@ -12,6 +12,13 @@ export interface SectionQuizUnits {
   groups: ParagraphQuizGroup[];
 }
 
+export function getQuizButtonParagraphIds(sections: readonly SectionQuizUnits[]): string[] {
+  return sections.flatMap((section) => section.groups
+    .filter((group) => group.quizWorthy)
+    .map((group) => group.paragraphIds[group.paragraphIds.length - 1]!)
+    .filter(Boolean));
+}
+
 /** Inactive fallback: one quiz unit per extracted paragraph. */
 export function createParagraphQuizUnits(article: ExtractedArticle): SectionQuizUnits[] {
   const sections = new Map<string, SectionQuizUnits>();

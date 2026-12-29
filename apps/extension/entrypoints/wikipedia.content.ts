@@ -4,6 +4,7 @@ import {
   type ArticleExtractionDiagnostics,
   type ArticleExtractionResponse,
 } from '../src/article/extract-paragraphs';
+import { insertQuizButtons } from '../src/article/insert-quiz-buttons';
 
 export default defineContentScript({
   matches: ['https://en.wikipedia.org/wiki/*'],
@@ -17,17 +18,7 @@ export default defineContentScript({
         const ids: string[] = 'paragraphIds' in message && Array.isArray(message.paragraphIds)
           ? (message.paragraphIds as unknown[]).filter((id: unknown): id is string => typeof id === 'string')
           : [];
-        let inserted = 0;
-        for (const id of ids) {
-          const paragraph = paragraphElements.get(id);
-          if (!paragraph || paragraph.nextElementSibling?.matches(`[data-wiki-learning-button-for="${CSS.escape(id)}"]`)) continue;
-          const button = document.createElement('button');
-          button.type = 'button';
-          button.textContent = 'Generate quiz';
-          button.dataset.wikiLearningButtonFor = id;
-          paragraph.insertAdjacentElement('afterend', button);
-          inserted += 1;
-        }
+        const inserted = insertQuizButtons(paragraphElements, ids, document);
         sendResponse({ ok: true, inserted });
         return false;
       }

@@ -5,7 +5,7 @@ import {
   type ArticleExtractionDiagnostics,
   type ArticleExtractionResponse,
 } from '../../src/article/extract-paragraphs';
-import { createParagraphQuizUnits, type SectionQuizUnits } from '../../src/article/paragraph-quiz-units';
+import { getQuizButtonParagraphIds, type SectionQuizUnits } from '../../src/article/paragraph-quiz-units';
 import { createLengthBasedQuizUnits } from '../../src/article/length-quiz-units';
 import {
   sendArticleExtractionRequest,
@@ -59,9 +59,7 @@ function Popup() {
       if (!response.ok) throw new Error(response.error);
       setInspection(response.diagnostics);
       const nextUnits = createLengthBasedQuizUnits(response.article);
-      const finalParagraphIds = nextUnits.flatMap((section) => section.groups
-        .filter((group) => group.quizWorthy)
-        .map((group) => group.paragraphIds[group.paragraphIds.length - 1]));
+      const finalParagraphIds = getQuizButtonParagraphIds(nextUnits);
       const insertion = await browser.tabs.sendMessage(tabId, {
         type: 'wiki-learning:insert-paragraph-buttons:v1',
         paragraphIds: finalParagraphIds,
