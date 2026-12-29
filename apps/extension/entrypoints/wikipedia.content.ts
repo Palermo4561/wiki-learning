@@ -14,8 +14,8 @@ export default defineContentScript({
       if (!('type' in message)) return false;
 
       if (message.type === 'wiki-learning:insert-paragraph-buttons:v1') {
-        const ids = 'paragraphIds' in message && Array.isArray(message.paragraphIds)
-          ? message.paragraphIds.filter((id): id is string => typeof id === 'string')
+        const ids: string[] = 'paragraphIds' in message && Array.isArray(message.paragraphIds)
+          ? (message.paragraphIds as unknown[]).filter((id: unknown): id is string => typeof id === 'string')
           : [];
         let inserted = 0;
         for (const id of ids) {

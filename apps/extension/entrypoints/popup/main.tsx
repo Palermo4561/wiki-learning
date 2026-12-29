@@ -6,6 +6,7 @@ import {
   type ArticleExtractionResponse,
 } from '../../src/article/extract-paragraphs';
 import { createParagraphQuizUnits, type SectionQuizUnits } from '../../src/article/paragraph-quiz-units';
+import { createLengthBasedQuizUnits } from '../../src/article/length-quiz-units';
 import {
   sendArticleExtractionRequest,
   WIKIPEDIA_CONTENT_SCRIPT_PATH,
@@ -57,7 +58,7 @@ function Popup() {
       }
       if (!response.ok) throw new Error(response.error);
       setInspection(response.diagnostics);
-      const nextUnits = createParagraphQuizUnits(response.article);
+      const nextUnits = createLengthBasedQuizUnits(response.article);
       const finalParagraphIds = nextUnits.flatMap((section) => section.groups
         .filter((group) => group.quizWorthy)
         .map((group) => group.paragraphIds[group.paragraphIds.length - 1]));

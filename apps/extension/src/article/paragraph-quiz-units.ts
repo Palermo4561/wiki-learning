@@ -1,7 +1,8 @@
+// Deferred paragraph quiz units partitioning pipeline. The active MVP flow uses deterministic set length quiz units.
 import type { ExtractedArticle } from './extract-paragraphs';
 
 export interface ParagraphQuizGroup {
-  paragraphIds: [string];
+  paragraphIds: string[];
   quizWorthy: boolean;
 }
 
@@ -11,7 +12,7 @@ export interface SectionQuizUnits {
   groups: ParagraphQuizGroup[];
 }
 
-/** MVP default: every extracted paragraph is an independent quiz unit. */
+/** Inactive fallback: one quiz unit per extracted paragraph. */
 export function createParagraphQuizUnits(article: ExtractedArticle): SectionQuizUnits[] {
   const sections = new Map<string, SectionQuizUnits>();
   for (const paragraph of article.paragraphs) {
