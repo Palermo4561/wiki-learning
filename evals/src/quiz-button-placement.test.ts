@@ -14,6 +14,21 @@ describe('quiz button paragraph selection', () => {
 });
 
 describe('insertQuizButtons', () => {
+  it('places a multi-paragraph unit button after its final paragraph', () => {
+    const dom = new JSDOM('<p id="first">First</p><p id="last">Last</p>');
+    const first = dom.window.document.querySelector('#first') as HTMLParagraphElement;
+    const last = dom.window.document.querySelector('#last') as HTMLParagraphElement;
+    const sections: SectionQuizUnits[] = [{ sectionId:'0', sectionHeading:'Lead', groups:[
+      { paragraphIds:['p1','p2'], quizWorthy:true },
+    ] }];
+    const ids = getQuizButtonParagraphIds(sections);
+
+    expect(ids).toEqual(['p2']);
+    expect(insertQuizButtons(new Map([['p1', first], ['p2', last]]), ids, dom.window.document)).toBe(1);
+    expect(last.nextElementSibling?.textContent).toBe('Generate quiz');
+    expect(first.nextElementSibling).toBe(last);
+  });
+
   it('places one button after the requested paragraph and ignores unknown IDs', () => {
     const dom = new JSDOM('<p id="one">One</p><p id="two">Two</p>');
     const one = dom.window.document.querySelector('#one') as HTMLParagraphElement;
