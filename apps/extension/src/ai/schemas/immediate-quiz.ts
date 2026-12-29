@@ -16,7 +16,7 @@ const multipleChoiceSchema = z.object({
 
 const fillBlankSchema = z.object({
   type: z.literal('fill_blank'),
-  question: z.string().trim().min(1).max(500).refine((question) => /_{2,}|\[blank\]|\(blank\)/iu.test(question), 'Question must contain a visible blank.'),
+  question: z.string().trim().min(1).max(500).refine((question) => /_{4}/u.test(question), 'Question must contain the literal ____ blank marker.'),
   acceptedAnswers: z.array(z.string().trim().min(1).max(250)).min(1).max(5),
   explanation: z.string().trim().min(1).max(1000),
 }).strict();
@@ -33,7 +33,7 @@ export const immediateQuizSchema = z.object({ questions: z.array(immediateQuesti
 const questionConstraint = {
   oneOf: [
     { type:'object', properties:{ type:{const:'multiple_choice'}, question:{type:'string'}, options:{type:'array',minItems:2,maxItems:6,items:{type:'object',properties:{id:{type:'string'},text:{type:'string'}},required:['id','text'],additionalProperties:false}}, correctOptionId:{type:'string'}, explanation:{type:'string'} }, required:['type','question','options','correctOptionId','explanation'], additionalProperties:false },
-    { type:'object', properties:{ type:{const:'fill_blank'}, question:{type:'string'}, acceptedAnswers:{type:'array',minItems:1,maxItems:5,items:{type:'string'}}, explanation:{type:'string'} }, required:['type','question','acceptedAnswers','explanation'], additionalProperties:false },
+    { type:'object', properties:{ type:{const:'fill_blank'}, question:{type:'string',pattern:'_{4}'}, acceptedAnswers:{type:'array',minItems:1,maxItems:5,items:{type:'string'}}, explanation:{type:'string'} }, required:['type','question','acceptedAnswers','explanation'], additionalProperties:false },
   ],
 };
 export const immediateQuizConstraint: Record<string, unknown> = {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { immediateQuizSchema } from '../../apps/extension/src/ai/schemas/immediate-quiz';
+import { immediateQuizConstraint, immediateQuizSchema } from '../../apps/extension/src/ai/schemas/immediate-quiz';
 import { gradeImmediateQuestion } from '../../apps/extension/src/article/quiz-grading';
 
 const valid = { questions: [
@@ -8,8 +8,11 @@ const valid = { questions: [
 ] };
 
 describe('immediateQuizSchema', () => {
-  it('accepts mixed multiple-choice and fill-in-the-blank questions', () => {
+  it('accepts a fill-in question with the required literal ____ marker', () => {
     expect(immediateQuizSchema.safeParse(valid).success).toBe(true);
+    const constraint = immediateQuizConstraint as { properties: { questions: { items: { oneOf: Array<{ properties: { type: { const: string }; question: { pattern?: string } } }> } } } };
+    const fillBlank = constraint.properties.questions.items.oneOf.find((item) => item.properties.type.const === 'fill_blank');
+    expect(fillBlank?.properties.question.pattern).toBe('_{4}');
   });
   it('rejects missing fields, unsupported question types, and extra fields', () => {
     expect(immediateQuizSchema.safeParse({ questions:[{ question:'Q' }] }).success).toBe(false);
