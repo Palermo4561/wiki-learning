@@ -10,8 +10,10 @@ import { chromePromptProvider } from '../src/ai/chrome-prompt-provider';
 import { buildImmediateQuizPrompt } from '../src/ai/prompts/immediate-quiz';
 import { immediateQuizConstraint, immediateQuizSchema } from '../src/ai/schemas/immediate-quiz';
 import { buildFactSheetPrompt } from '../src/ai/prompts/fact-sheet';
-import { factSheetConstraint, validateFactSheetForParagraphIds } from '../src/ai/schemas/fact-sheet';
+import { createFactSheetConstraint, validateFactSheetForParagraphIds } from '../src/ai/schemas/fact-sheet';
 import { createCumulativeFactSheetStore } from '../src/article/cumulative-fact-sheet-store';
+import { insertCumulativeControls } from '../src/article/cumulative-controls';
+import { showCumulativeFactSheetPanel } from '../src/article/cumulative-fact-sheet-panel';
 import { buildLongTermQuizPrompt } from '../src/ai/prompts/long-term-quiz';
 import { longTermQuizConstraint, validateLongTermQuizForFacts } from '../src/ai/schemas/long-term-quiz';
 
@@ -21,9 +23,15 @@ export default defineContentScript({
     const paragraphElements = new Map<string, HTMLParagraphElement>();
     const unitsByButtonId = new Map<string, string[]>();
     const cumulativeFactSheets = createCumulativeFactSheetStore();
+    const cumulativeControls = document.createElement('div');
+    cumulativeControls.dataset.cumulativeQuizControls = 'true';
     const cumulativeButton = document.createElement('button');
     cumulativeButton.type = 'button'; cumulativeButton.textContent = 'Generate cumulative quiz'; cumulativeButton.hidden = true;
-    document.querySelector('#firstHeading')?.insertAdjacentElement('afterend', cumulativeButton);
+    const factsButton = document.createElement('button');
+    factsButton.type = 'button'; factsButton.textContent = 'View cumulative facts'; factsButton.hidden = true;
+    cumulativeControls.append(cumulativeButton, factsButton);
+    insertCumulativeControls(document, cumulativeControls);
+    factsButton.addEventListener('click', () => showCumulativeFactSheetPanel(document, factsButton, cumulativeFactSheets.list()));
     cumulativeButton.addEventListener('click', () => { const facts = cumulativeFactSheets.list().flatMap((entry) => entry.factSheet.facts.map((fact, index) => ({ id: entry.partitionId + '-fact-' + index, statement: fact.statement }))); if (!facts.length) return; showQuizMaterialPanel(document, [], cumulativeButton, async (_report, signal) => { const raw = await chromePromptProvider.generate(buildLongTermQuizPrompt(facts), { signal, responseConstraint: longTermQuizConstraint }); const parsed: unknown = JSON.parse(raw); const result = validateLongTermQuizForFacts(parsed, facts.map((fact) => fact.id)); if (!result.success) throw new Error('Invalid cumulative quiz output: ' + result.error.message); return result.data; }); });
     browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
       if (sender.id !== browser.runtime.id || !message || typeof message !== 'object') return false;
@@ -105,7 +113,7 @@ export default defineContentScript({
         const paragraphs = unit.map((paragraphId, index) => ({ id: paragraphId, text: paragraphTexts[index] ?? '' }));
         const raw = await chromePromptProvider.generate(buildFactSheetPrompt(paragraphs), {
           signal,
-          responseConstraint: factSheetConstraint,
+          responseConstraint: createFactSheetConstraint(unit),
           onStatus: (status) => report(`Fact extraction: ${status}…`),
           onDownloadProgress: (percent) => report(`Downloading on-device model: ${percent}%`),
         });
@@ -115,6 +123,7 @@ export default defineContentScript({
         if (!result.success) throw new Error(`Invalid fact sheet: ${result.error.message}`);
         if (!cumulativeFactSheets.add(id, result.data)) throw new Error('This partition is already in the cumulative quiz.');
         cumulativeButton.hidden = false;
+        factsButton.hidden = false;
       });
     });
   },
