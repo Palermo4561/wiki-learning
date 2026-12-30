@@ -151,4 +151,24 @@ describe('showQuizMaterialPanel', () => {
     expect(firstAnchor.getAttribute('aria-expanded')).toBe('false');
     expect(secondAnchor.getAttribute('aria-expanded')).toBe('true');
   });
+
+  it('offers Add to cumulative quiz only after finishing and invokes its callback', async () => {
+    const dom = new JSDOM('<button>Generate quiz</button>');
+    const anchor = dom.window.document.querySelector('button') as HTMLButtonElement;
+    let added = false;
+    const quiz = { questions: [{ type:'multiple_choice' as const, question:'Q?', options:[{id:'a',text:'A'},{id:'b',text:'B'}], correctOptionId:'a', explanation:'Because.' }] };
+    showQuizMaterialPanel(dom.window.document, ['Unit'], anchor, async () => quiz, async () => { added = true; });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const root = dom.window.document.querySelector('[data-wiki-learning-panel-host]')?.shadowRoot;
+    expect(root?.textContent).not.toContain('Add to cumulative quiz');
+    root?.querySelector<HTMLInputElement>('input[type="radio"]')?.click();
+    root?.querySelector('form')?.dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+    [...(root?.querySelectorAll('button') ?? [])].find((button) => button.textContent === 'Finish quiz')?.click();
+    const add = [...(root?.querySelectorAll('button') ?? [])].find((button) => button.textContent === 'Add to cumulative quiz');
+    expect(add).toBeDefined();
+    add?.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(added).toBe(true);
+    expect(root?.textContent).toContain('Added to cumulative quiz');
+  });
 });

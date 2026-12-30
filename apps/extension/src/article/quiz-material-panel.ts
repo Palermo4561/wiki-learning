@@ -3,6 +3,7 @@ export function showQuizMaterialPanel(
   paragraphTexts: readonly string[],
   anchor: HTMLButtonElement,
   generate: (report: (status: string) => void, signal: AbortSignal) => Promise<ImmediateQuiz>,
+  addToCumulative: (report: (status: string) => void, signal: AbortSignal) => Promise<void> = async () => {},
 ): void {
   const previousHost = document.querySelector<HTMLElement>('[data-wiki-learning-panel-host]');
   if (previousHost) {
@@ -83,7 +84,12 @@ export function showQuizMaterialPanel(
         next.textContent = index + 1 < quiz.questions.length ? 'Next question' : 'Finish quiz';
         next.addEventListener('click', () => {
           if (index + 1 < quiz.questions.length) { index += 1; renderQuestion(); }
-          else { content.textContent = `Quiz complete · ${quiz.questions.length} questions answered.`; }
+          else {
+            const done = document.createElement('p'); done.textContent = `Quiz complete · ${quiz.questions.length} questions answered.`;
+            const add = document.createElement('button'); add.type = 'button'; add.textContent = 'Add to cumulative quiz';
+            add.addEventListener('click', async () => { add.disabled = true; add.textContent = 'Preparing facts…'; try { await addToCumulative((status) => { add.textContent = status; }, abortController.signal); add.textContent = 'Added to cumulative quiz'; } catch (error) { add.disabled = false; add.textContent = error instanceof Error ? error.message : 'Could not add facts. Try again.'; } });
+            content.replaceChildren(done, add);
+          }
         });
         form.append(next);
       });
@@ -98,7 +104,7 @@ export function showQuizMaterialPanel(
     message.textContent = `Quiz generation failed: ${error instanceof Error ? error.message : String(error)}`;
     const retry = document.createElement('button');
     retry.type = 'button'; retry.textContent = 'Try again';
-    retry.addEventListener('click', () => { host.remove(); showQuizMaterialPanel(document, paragraphTexts, anchor, generate); });
+    retry.addEventListener('click', () => { host.remove(); showQuizMaterialPanel(document, paragraphTexts, anchor, generate, addToCumulative); });
     content.replaceChildren(message, retry);
   });
 }

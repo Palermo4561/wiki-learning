@@ -78,15 +78,17 @@ The current extension flow generates a short collection of multiple-choice quest
 
 Multiple-choice questions have one correct option and plausible, distinct distractors. Grade them deterministically by option ID. Do not make another model call to grade an answer. The previous mixed multiple-choice and fill-in-the-blank prompt/schema profile is preserved as inactive code for possible later reactivation; it is not used in the active extension flow.
 
-After each answer submission, show whether it was correct, the reference answer, and a short explanation. Show progress through the quiz and a completion state after every question has been answered or explicitly revealed and assessed. Completed immediate quizzes are practice only: they do not update FSRS, persist learner answers, or implicitly save studied material. The explicit **Save studied material** flow remains separate.
+After each answer submission, show whether it was correct, the reference answer, and a short explanation. Show progress through the quiz and a completion state after every question has been answered or explicitly revealed and assessed. Completing the quiz alone neither adds its partition to cumulative testing nor saves it for long-term review.
 
-Validate generated output before rendering: enforce MCQ-only question types and bounded text, valid unique options with exactly one correct option, and no duplicate questions. Render all model output as text, never HTML. On generation or validation failure, offer inline retry or skip; unsupported AI must not block reading.
+After completion, offer three explicit actions: **Add to cumulative quiz**, **Save for long-term review**, and **Do both**. All three use the same validated fact-sheet extraction prompt. The first keeps the resulting fact sheet in temporary page-session memory; the second sends it through the authenticated long-term save flow; the third generates the sheet once and sends it to both destinations. A guest may add facts to cumulative memory, but saving for long-term review requires sign-in. If generation or saving fails, explain the failure and allow retry without losing already generated in-memory facts.
 
-A completed quiz means the user has answered or explicitly revealed/assessed all its questions. Offer retry, close, and explicit **Save studied material**. Guest users can generate, complete and cumulatively review quizzes in the current page session; saving requires sign-in. Sign-in/save failures must retain in-memory material while the page remains open and provide a retry.
+Validate generated quiz and fact-sheet output before use: enforce MCQ-only quiz questions and bounded text, valid unique options with exactly one correct option, no duplicate quiz questions, and detailed independently assessable facts grounded in the completed partition. Render model output as text, never HTML. On generation or validation failure, offer inline retry or skip; unsupported AI must not block reading.
 
 ### 3.3 Cumulative assessment
 
-Provide a compact article-level “Generate cumulative quiz” action when at least one partition is completed. Use only completed partitions from the current article/page session, including nonconsecutive ones. Never test unread or unattempted parts. Ground questions in temporary text or extracted facts from these partitions; emphasize links, causes, mechanisms and higher-level synthesis rather than repeating every question. Request generation on demand. It does not implicitly save new material or advance unassessed FSRS facts.
+Provide a compact article-level **Generate cumulative quiz** action when at least one completed partition's fact sheet has explicitly been added to cumulative memory. Use only those selected fact sheets, including nonconsecutive partitions. Completing a partition or saving it for long-term review does not automatically opt it into cumulative testing. Never include facts from an uncompleted or unselected partition.
+
+Generate cumulative questions on demand from the selected fact sheets using the same long-term-focused question prompt and schema used for the reusable long-term question bank. Emphasize links, causes, mechanisms, and higher-level synthesis rather than repeating every immediate quiz question. Cumulative generation does not save new material, include unselected partitions, or update FSRS. Cumulative fact sheets remain in temporary page-session memory only.
 
 ## 4. AI pipelines and knowledge model
 
@@ -100,7 +102,9 @@ Version distinct prompt responsibilities for partitioning, immediate quiz genera
 
 ### 4.2 Save and extract facts
 
-On explicit save after completing a passage quiz:
+The **Add to cumulative quiz**, **Save for long-term review**, and **Do both** actions all use the same fact-sheet extraction prompt after the partition quiz is completed. Validate one generated fact sheet, then route it according to the selected destination. **Do both** reuses one extraction result for both destinations. Fact sheets used only for cumulative testing remain in page-session memory and are not persisted.
+
+For **Save for long-term review** or **Do both**, after fact extraction:
 
 1. Extract **all significant factual knowledge in original wording**, not merely facts asked by the quiz. Preserve precise dates, names, locations, quantities/units, comparisons, definitions, causal/mechanistic relationships and qualifications (including uncertainty, attribution and exceptions). Do not infer unstated claims, turn contested claims into certainties, copy sentences or summarize away details.
 2. Return atomic but self-contained statements, each independently assessable, with references to its supporting paragraph IDs. Preserve relationships within the same fact when splitting would destroy meaning. No literal passage or quoted source text is persisted.

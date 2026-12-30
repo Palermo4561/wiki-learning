@@ -11,7 +11,7 @@ Build a free, privacy-conscious Wikipedia learning extension and companion revie
 - Facts, not flashcards or articles, are the stable units of knowledge and FSRS scheduling (ts-fsrs). Questions assess identified facts; articles organize the experience.
 
 ## Non-negotiables
-- Preserve reading flow: asynchronously group whole contiguous paragraphs within a single section; insert buttons only after valid partition ends. Generate quizzes on demand. Cumulative quizzes cover completed partitions only.
+- Preserve reading flow: asynchronously group whole contiguous paragraphs within a single section; insert buttons only after valid partition ends. Generate quizzes on demand. Cumulative quizzes use only fact sheets the reader explicitly adds from completed partitions.
 - Extract detailed, originally worded, independently assessable facts on explicit save of completed material. Preserve names, dates, numbers, relationships and qualifications. No original Wikipedia text, browsing history, raw responses or prompts in production storage/logs. Cite source articles/revisions.
 - The model receives only task-relevant content, has no privileged tools or credentials, and never writes directly to the database. Treat page text, messages and model output as untrusted.
 - All user-owned tables and data operations must enforce ownership in PostgreSQL (RLS, constraints and checked RPCs). Never expose service-role keys, database passwords or OAuth secrets; keep extension sessions in trusted contexts, away from Wikipedia.
