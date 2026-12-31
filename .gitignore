@@ -9,9 +9,41 @@ dist/
 # Local environment and logs
 .env
 .env.*
+*.env
+*.env.*
 !.env.example
+!*.env.example
+.envrc
+.direnv/
 *.log
 npm-debug.log*
+
+# Local Supabase state and generated credentials
+supabase/.branches/
+supabase/.temp/
+
+# Local credential files and private key material
+**/.npmrc
+!/.npmrc.example
+**/credentials.json
+**/client_secret*.json
+**/service-account*.json
+**/*-service-account*.json
+**/*.pem
+**/*.p12
+**/*.pfx
+**/*.key
+**/*.jks
+
+# Local database files and exports
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.backup
+
+# Local deployment metadata
+.vercel/
 
 # Editor and operating system files
 .DS_Store

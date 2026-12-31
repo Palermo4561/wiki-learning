@@ -80,7 +80,7 @@ Multiple-choice questions have one correct option and plausible, distinct distra
 
 After each answer submission, show whether it was correct, the reference answer, and a short explanation. Show progress through the quiz and a completion state after every question has been answered or explicitly revealed and assessed. Completing the quiz alone neither adds its partition to cumulative testing nor saves it for long-term review.
 
-After completion, offer three explicit actions: **Add to cumulative quiz**, **Save for long-term review**, and **Do both**. All three use the same validated fact-sheet extraction prompt. The first keeps the resulting fact sheet in temporary page-session memory; the second sends it through the authenticated long-term save flow; the third generates the sheet once and sends it to both destinations. A guest may add facts to cumulative memory, but saving for long-term review requires sign-in. If generation or saving fails, explain the failure and allow retry without losing already generated in-memory facts.
+After completion, the Extension milestone offers **Add to cumulative quiz**, which keeps the validated fact sheet in temporary page-session memory. The Persistence milestone adds **Save for long-term review** and **Do both**. All three actions use the same validated fact-sheet extraction prompt; **Do both** generates the sheet once and routes it to both destinations. A guest may add facts to cumulative memory, but saving for long-term review requires sign-in. If generation or saving fails, explain the failure and allow retry without losing already generated in-memory facts.
 
 Validate generated quiz and fact-sheet output before use: enforce MCQ-only quiz questions and bounded text, valid unique options with exactly one correct option, no duplicate quiz questions, and detailed independently assessable facts grounded in the completed partition. Render model output as text, never HTML. On generation or validation failure, offer inline retry or skip; unsupported AI must not block reading.
 
@@ -102,7 +102,7 @@ Version distinct prompt responsibilities for partitioning, immediate quiz genera
 
 ### 4.2 Save and extract facts
 
-The **Add to cumulative quiz**, **Save for long-term review**, and **Do both** actions all use the same fact-sheet extraction prompt after the partition quiz is completed. Validate one generated fact sheet, then route it according to the selected destination. **Do both** reuses one extraction result for both destinations. Fact sheets used only for cumulative testing remain in page-session memory and are not persisted.
+The **Add to cumulative quiz**, **Save for long-term review**, and **Do both** actions use the same fact-sheet extraction prompt after the partition quiz is completed. Validate one generated fact sheet, then route it according to the selected destination. **Do both** reuses one extraction result for both destinations. Fact sheets used only for cumulative testing remain in page-session memory and are not persisted. The Extension milestone implements **Add to cumulative quiz**; the Persistence milestone wires the authenticated save destinations.
 
 For **Save for long-term review** or **Do both**, after fact extraction:
 
@@ -214,8 +214,8 @@ Use Vitest for extraction/partition invariants, schemas, deduplication, FSRS map
 ## 9. Milestones and release gates
 
 1. **Feasibility:** initialize clean WXT React and Vite evals; test availability, user activation, real MV3 generation, extraction completeness, partition latency and schema enforcement. Validate Chrome Nano quality before investing in the rest.
-2. **Extension:** DOM extractor, asynchronous partition UI, immediate and cumulative quizzes, transient feedback and failure handling.
-3. **Persistence:** Supabase migrations/types, OAuth, secure messaging, extraction/consolidation, atomic explicit save and persisted usable review questions.
+2. **Extension:** DOM extractor, asynchronous partition UI, immediate and cumulative quizzes, transient feedback and failure handling. Completed partition fact sheets can be explicitly added to page-session cumulative memory.
+3. **Persistence:** Supabase migrations/types, OAuth, secure messaging, authenticated **Save for long-term review** and **Do both** actions, extraction/consolidation, atomic explicit save and persisted usable review questions.
 4. **Dashboard:** article library, fact-level FSRS, daily review, optional AI variants, AI-free mobile review, progress and streaks.
 5. **Release readiness:** cross-context/security/quality tests, backup/restore procedure, attribution/privacy disclosures and Vercel deployment; unpacked extension testing, then public distribution if approved.
 
