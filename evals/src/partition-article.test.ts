@@ -8,7 +8,12 @@ const article: ExtractedArticle = {
   paragraphs: [
     { id: 'paragraph-0001', sectionId: '0', sectionHeading: 'Lead section', text: 'Lead facts.' },
     { id: 'paragraph-0002', sectionId: '2', sectionHeading: 'History', text: 'History facts.' },
-    { id: 'paragraph-0003', sectionId: '2', sectionHeading: 'History', text: 'More history facts.' },
+    {
+      id: 'paragraph-0003',
+      sectionId: '2',
+      sectionHeading: 'History',
+      text: 'More history facts.',
+    },
   ],
 };
 
@@ -18,13 +23,18 @@ function providerFor(generate: TextGenerationProvider['generate']): TextGenerati
 
 describe('partitionArticleSections', () => {
   it('partitions each section separately and returns validated groups', async () => {
-    const generate = vi.fn()
-      .mockResolvedValueOnce(JSON.stringify({
-        groups: [{ paragraphIds: ['paragraph-0001'], quizWorthy: true }],
-      }))
-      .mockResolvedValueOnce(JSON.stringify({
-        groups: [{ paragraphIds: ['paragraph-0002', 'paragraph-0003'], quizWorthy: true }],
-      }));
+    const generate = vi
+      .fn<TextGenerationProvider['generate']>()
+      .mockResolvedValueOnce(
+        JSON.stringify({
+          groups: [{ paragraphIds: ['paragraph-0001'], quizWorthy: true }],
+        }),
+      )
+      .mockResolvedValueOnce(
+        JSON.stringify({
+          groups: [{ paragraphIds: ['paragraph-0002', 'paragraph-0003'], quizWorthy: true }],
+        }),
+      );
 
     const result = await partitionArticleSections(article, providerFor(generate));
 
@@ -48,10 +58,19 @@ describe('partitionArticleSections', () => {
   });
 
   it('retries once when the model output fails deterministic validation', async () => {
-    const generate = vi.fn()
-      .mockResolvedValueOnce(JSON.stringify({ groups: [{ paragraphIds: ['invented-id'], quizWorthy: true }] }))
-      .mockResolvedValueOnce(JSON.stringify({ groups: [{ paragraphIds: ['paragraph-0001'], quizWorthy: true }] }))
-      .mockResolvedValueOnce(JSON.stringify({ groups: [{ paragraphIds: ['paragraph-0002', 'paragraph-0003'], quizWorthy: true }] }));
+    const generate = vi
+      .fn<TextGenerationProvider['generate']>()
+      .mockResolvedValueOnce(
+        JSON.stringify({ groups: [{ paragraphIds: ['invented-id'], quizWorthy: true }] }),
+      )
+      .mockResolvedValueOnce(
+        JSON.stringify({ groups: [{ paragraphIds: ['paragraph-0001'], quizWorthy: true }] }),
+      )
+      .mockResolvedValueOnce(
+        JSON.stringify({
+          groups: [{ paragraphIds: ['paragraph-0002', 'paragraph-0003'], quizWorthy: true }],
+        }),
+      );
 
     await expect(partitionArticleSections(article, providerFor(generate))).resolves.toHaveLength(2);
     expect(generate).toHaveBeenCalledTimes(3);
@@ -59,10 +78,13 @@ describe('partitionArticleSections', () => {
   });
 
   it('fails clearly after two invalid responses', async () => {
-    const generate = vi.fn().mockResolvedValue(JSON.stringify({ groups: [] }));
+    const generate = vi
+      .fn<TextGenerationProvider['generate']>()
+      .mockResolvedValue(JSON.stringify({ groups: [] }));
 
-    await expect(partitionArticleSections(article, providerFor(generate)))
-      .rejects.toThrow('Could not partition section “Lead section”');
+    await expect(partitionArticleSections(article, providerFor(generate))).rejects.toThrow(
+      'Could not partition section “Lead section”',
+    );
     expect(generate).toHaveBeenCalledTimes(2);
   });
 });

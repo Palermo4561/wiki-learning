@@ -7,10 +7,7 @@ const modelOptions = {
 
 function getLanguageModel(): typeof LanguageModel {
   if (typeof LanguageModel === 'undefined') {
-    throw new ProviderError(
-      'unsupported',
-      'Prompt API is not available in this Chrome context.',
-    );
+    throw new ProviderError('unsupported', 'Prompt API is not available in this Chrome context.');
   }
   return LanguageModel;
 }

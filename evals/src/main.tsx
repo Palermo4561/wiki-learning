@@ -18,7 +18,9 @@ import './style.css';
 type Fixture = typeof fixture;
 
 function App() {
-  const [availability, setAvailability] = useState<ModelAvailability | 'not checked'>('not checked');
+  const [availability, setAvailability] = useState<ModelAvailability | 'not checked'>(
+    'not checked',
+  );
   const [status, setStatus] = useState(`Ready to evaluate ${fixture.title}.`);
   const [progress, setProgress] = useState<number | null>(null);
   const [rawOutput, setRawOutput] = useState('');
@@ -62,7 +64,8 @@ function App() {
           signal: controller.signal,
           responseConstraint: partitionResponseConstraint,
           onStatus(nextStatus) {
-            if (nextStatus === 'checking') setStatus('Checking availability and preparing generation…');
+            if (nextStatus === 'checking')
+              setStatus('Checking availability and preparing generation…');
             if (nextStatus === 'starting') setStatus('Starting model or download…');
             if (nextStatus === 'generating') setStatus('Generating partitions…');
           },
@@ -88,9 +91,11 @@ function App() {
         });
         setReferenceFailures(failures);
         setPreferredGroupingNotes(preferredNotes);
-        setStatus(failures.length === 0
-          ? 'Structural validation and fixture invariants passed.'
-          : 'Structural validation passed, but fixture invariants failed.');
+        setStatus(
+          failures.length === 0
+            ? 'Structural validation and fixture invariants passed.'
+            : 'Structural validation passed, but fixture invariants failed.',
+        );
       } catch (error) {
         setValidationError(error instanceof Error ? error.message : 'Output validation failed.');
         setStatus('Model returned output that did not pass validation.');
@@ -114,14 +119,18 @@ function App() {
       <section>
         <h2>Fixture: {testFixture.title}</h2>
         <p>
-          Source: <a href={testFixture.source.revisionUrl} target="_blank" rel="noreferrer">
+          Source:{' '}
+          <a href={testFixture.source.revisionUrl} target="_blank" rel="noreferrer">
             Wikipedia revision {testFixture.source.revisionId}
-          </a>{' '}· {testFixture.source.license}
+          </a>{' '}
+          · {testFixture.source.license}
         </p>
         <p>{testFixture.source.changes}</p>
         <ol>
           {testFixture.paragraphs.map((paragraph) => (
-            <li key={paragraph.id}><code>{paragraph.id}</code> {paragraph.text}</li>
+            <li key={paragraph.id}>
+              <code>{paragraph.id}</code> {paragraph.text}
+            </li>
           ))}
         </ol>
         <details>
@@ -131,29 +140,82 @@ function App() {
       </section>
 
       <section className="controls">
-        <button type="button" onClick={checkAvailability} disabled={running}>Check availability</button>
-        <button type="button" onClick={runPartition} disabled={running}>Run partition</button>
-        {running && <button type="button" className="secondary" onClick={() => abortController.current?.abort()}>Cancel</button>}
-        <p><strong>Availability:</strong> {availability}</p>
-        <p role="status" aria-live="polite">{status}</p>
-        {progress !== null && <progress max="100" value={progress} aria-label="Model download progress" />}
-        {elapsedMs !== null && <p><strong>Elapsed:</strong> {elapsedMs} ms</p>}
+        <button type="button" onClick={checkAvailability} disabled={running}>
+          Check availability
+        </button>
+        <button type="button" onClick={runPartition} disabled={running}>
+          Run partition
+        </button>
+        {running && (
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => abortController.current?.abort()}
+          >
+            Cancel
+          </button>
+        )}
+        <p>
+          <strong>Availability:</strong> {availability}
+        </p>
+        <p role="status" aria-live="polite">
+          {status}
+        </p>
+        {progress !== null && (
+          <progress max="100" value={progress} aria-label="Model download progress" />
+        )}
+        {elapsedMs !== null && (
+          <p>
+            <strong>Elapsed:</strong> {elapsedMs} ms
+          </p>
+        )}
       </section>
 
-      {rawOutput && <section><h2>Raw model output</h2><pre>{rawOutput}</pre></section>}
-      {validatedOutput && <section><h2>Validated partitions</h2><pre>{validatedOutput}</pre></section>}
-      {validatedOutput && <section className={referenceFailures.length ? 'error' : 'reference-pass'}>
-        <h2>Fixture invariants</h2>
-        {referenceFailures.length === 0
-          ? <p>All configured content and grouping invariants passed.</p>
-          : <ul>{referenceFailures.map((failure) => <li key={failure}>{failure}</li>)}</ul>}
-        {preferredGroupingNotes.length > 0 && <div className="review-note">
-          <h3>Preferred grouping notes</h3>
-          <p>These boundary differences are for human review and do not fail the invariant check.</p>
-          <ul>{preferredGroupingNotes.map((note) => <li key={note}>{note}</li>)}</ul>
-        </div>}
-      </section>}
-      {validationError && <section className="error"><h2>Validation or provider error</h2><pre>{validationError}</pre></section>}
+      {rawOutput && (
+        <section>
+          <h2>Raw model output</h2>
+          <pre>{rawOutput}</pre>
+        </section>
+      )}
+      {validatedOutput && (
+        <section>
+          <h2>Validated partitions</h2>
+          <pre>{validatedOutput}</pre>
+        </section>
+      )}
+      {validatedOutput && (
+        <section className={referenceFailures.length ? 'error' : 'reference-pass'}>
+          <h2>Fixture invariants</h2>
+          {referenceFailures.length === 0 ? (
+            <p>All configured content and grouping invariants passed.</p>
+          ) : (
+            <ul>
+              {referenceFailures.map((failure) => (
+                <li key={failure}>{failure}</li>
+              ))}
+            </ul>
+          )}
+          {preferredGroupingNotes.length > 0 && (
+            <div className="review-note">
+              <h3>Preferred grouping notes</h3>
+              <p>
+                These boundary differences are for human review and do not fail the invariant check.
+              </p>
+              <ul>
+                {preferredGroupingNotes.map((note) => (
+                  <li key={note}>{note}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
+      {validationError && (
+        <section className="error">
+          <h2>Validation or provider error</h2>
+          <pre>{validationError}</pre>
+        </section>
+      )}
     </main>
   );
 }

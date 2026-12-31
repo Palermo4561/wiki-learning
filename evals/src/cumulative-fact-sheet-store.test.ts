@@ -9,6 +9,9 @@ describe('cumulative fact-sheet store', () => {
     expect(store.add('p1', first)).toBe(true);
     expect(store.add('p3', third)).toBe(true);
     expect(store.add('p1', first)).toBe(false);
-    expect(store.list()).toEqual([{ partitionId: 'p1', factSheet: first }, { partitionId: 'p3', factSheet: third }]);
+    expect(store.list()).toEqual([
+      { partitionId: 'p1', factSheet: first },
+      { partitionId: 'p3', factSheet: third },
+    ]);
   });
 });

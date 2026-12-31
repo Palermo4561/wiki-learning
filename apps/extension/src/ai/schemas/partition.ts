@@ -1,13 +1,19 @@
 import { z } from 'zod';
 
-export const partitionResultSchema = z.object({
-  groups: z.array(
-    z.object({
-      paragraphIds: z.array(z.string().min(1)).min(1),
-      quizWorthy: z.boolean(),
-    }).strict(),
-  ).min(1),
-}).strict();
+export const partitionResultSchema = z
+  .object({
+    groups: z
+      .array(
+        z
+          .object({
+            paragraphIds: z.array(z.string().min(1)).min(1),
+            quizWorthy: z.boolean(),
+          })
+          .strict(),
+      )
+      .min(1),
+  })
+  .strict();
 
 export type PartitionResult = z.infer<typeof partitionResultSchema>;
 
@@ -70,7 +76,9 @@ export function validatePartitionResult(
     throw new PartitionValidationError('Every input paragraph ID must appear exactly once.');
   }
   if (actualParagraphIds.some((id, index) => id !== expectedParagraphIds[index])) {
-    throw new PartitionValidationError('Paragraph IDs must remain in input order and contiguous groups.');
+    throw new PartitionValidationError(
+      'Paragraph IDs must remain in input order and contiguous groups.',
+    );
   }
 
   return parsed.data;

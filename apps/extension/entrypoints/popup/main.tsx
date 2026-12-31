@@ -42,7 +42,7 @@ function Popup() {
       }
 
       const request = { type: ARTICLE_EXTRACTION_REQUEST };
-      const response = await sendArticleExtractionRequest(
+      const response = (await sendArticleExtractionRequest(
         tabId,
         request,
         (targetTabId, message) => browser.tabs.sendMessage(targetTabId, message),
@@ -52,16 +52,18 @@ function Popup() {
             files: [WIKIPEDIA_CONTENT_SCRIPT_PATH],
           });
         },
-      ) as ArticleExtractionResponse;
+      )) as ArticleExtractionResponse;
       if (!response || typeof response !== 'object' || !('ok' in response)) {
-        throw new Error('The content script did not return an article response. Reload the Wikipedia tab and try again.');
+        throw new Error(
+          'The content script did not return an article response. Reload the Wikipedia tab and try again.',
+        );
       }
       if (!response.ok) throw new Error(response.error);
       setInspection(response.diagnostics);
       const nextUnits = createLengthBasedQuizUnits(response.article);
-      const eligibleUnits = nextUnits.flatMap((section) => section.groups
-        .filter((group) => group.quizWorthy)
-        .map((group) => group.paragraphIds));
+      const eligibleUnits = nextUnits.flatMap((section) =>
+        section.groups.filter((group) => group.quizWorthy).map((group) => group.paragraphIds),
+      );
       const insertion = await browser.tabs.sendMessage(tabId, {
         type: 'wiki-learning:insert-paragraph-buttons:v1',
         units: eligibleUnits,
@@ -70,9 +72,9 @@ function Popup() {
       setQuizUnits(nextUnits);
       setUnitStatus('Paragraph units ready.');
     } catch (error) {
-      setInspectionError(error instanceof Error
-        ? error.message
-        : 'Open an English Wikipedia article and try again.');
+      setInspectionError(
+        error instanceof Error ? error.message : 'Open an English Wikipedia article and try again.',
+      );
       setUnitStatus('Couldn’t prepare paragraph units.');
     } finally {
       setInspecting(false);
@@ -118,37 +120,71 @@ function Popup() {
       <button type="button" onClick={runPrompt} disabled={running}>
         {running ? 'Checking model…' : 'Check model and generate'}
       </button>
-      {running && <button type="button" className="secondary" onClick={() => controller.current?.abort()}>Cancel</button>}
-      <p role="status" aria-live="polite">{status}</p>
-      {progress !== null && <progress max="100" value={progress} aria-label="Model download progress" />}
-      {result && <section aria-label="Model response"><h2>Response</h2><p>{result}</p></section>}
+      {running && (
+        <button type="button" className="secondary" onClick={() => controller.current?.abort()}>
+          Cancel
+        </button>
+      )}
+      <p role="status" aria-live="polite">
+        {status}
+      </p>
+      {progress !== null && (
+        <progress max="100" value={progress} aria-label="Model download progress" />
+      )}
+      {result && (
+        <section aria-label="Model response">
+          <h2>Response</h2>
+          <p>{result}</p>
+        </section>
+      )}
       <section aria-label="Article extraction diagnostic">
         <h2>Wikipedia extraction check</h2>
         <button type="button" onClick={inspectCurrentArticle} disabled={inspecting}>
           {inspecting ? 'Reading article…' : 'Create paragraph quiz units'}
         </button>
-        <p>Article prose is sent to the popup transiently to prepare paragraph quiz units and is not stored.</p>
-        {unitStatus && <p role="status" aria-live="polite">{unitStatus}</p>}
+        <p>
+          Article prose is sent to the popup transiently to prepare paragraph quiz units and is not
+          stored.
+        </p>
+        {unitStatus && (
+          <p role="status" aria-live="polite">
+            {unitStatus}
+          </p>
+        )}
         {inspectionError && <p role="alert">{inspectionError}</p>}
-        {inspection && <div>
-          <p><strong>{inspection.title}</strong> · {inspection.totalParagraphs} paragraphs across {inspection.sections.length} sections</p>
-          <ul>
-            {inspection.sections.map((section) => (
-              <li key={section.id}>{section.heading} (section {section.id}): {section.paragraphCount} paragraphs</li>
-            ))}
-          </ul>
-        </div>}
-        {quizUnits && <div aria-label="Paragraph quiz units">
-          <h3>Paragraph quiz units</h3>
-          {quizUnits.map((section) => <section key={section.sectionId}>
-            <h4>{section.sectionHeading}</h4>
+        {inspection && (
+          <div>
+            <p>
+              <strong>{inspection.title}</strong> · {inspection.totalParagraphs} paragraphs across{' '}
+              {inspection.sections.length} sections
+            </p>
             <ul>
-              {section.groups.map((group, index) => <li key={`${section.sectionId}-${index}`}>
-                Group {index + 1}: {group.paragraphIds.join(', ')} · {group.quizWorthy ? 'quiz-worthy' : 'skip'}
-              </li>)}
+              {inspection.sections.map((section) => (
+                <li key={section.id}>
+                  {section.heading} (section {section.id}): {section.paragraphCount} paragraphs
+                </li>
+              ))}
             </ul>
-          </section>)}
-        </div>}
+          </div>
+        )}
+        {quizUnits && (
+          <div aria-label="Paragraph quiz units">
+            <h3>Paragraph quiz units</h3>
+            {quizUnits.map((section) => (
+              <section key={section.sectionId}>
+                <h4>{section.sectionHeading}</h4>
+                <ul>
+                  {section.groups.map((group, index) => (
+                    <li key={`${section.sectionId}-${index}`}>
+                      Group {index + 1}: {group.paragraphIds.join(', ')} ·{' '}
+                      {group.quizWorthy ? 'quiz-worthy' : 'skip'}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+        )}
       </section>
     </main>
   );

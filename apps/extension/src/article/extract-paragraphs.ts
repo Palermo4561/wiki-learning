@@ -57,16 +57,23 @@ function normalizeWhitespace(text: string): string {
 function isSelectedMainNamespace(document: Document): boolean {
   const mainTab = document.querySelector('#ca-nstab-main');
   if (!mainTab) return false;
-  return mainTab.matches('.selected, [aria-current="page"]')
-    || mainTab.querySelector('.selected, [aria-current="page"]') !== null;
+  return (
+    mainTab.matches('.selected, [aria-current="page"]') ||
+    mainTab.querySelector('.selected, [aria-current="page"]') !== null
+  );
 }
 
 function isHidden(element: Element, root: Element, document: Document): boolean {
   let current: Element | null = element;
   while (current) {
-    if (current.hasAttribute('hidden') || current.getAttribute('aria-hidden') === 'true') return true;
+    if (current.hasAttribute('hidden') || current.getAttribute('aria-hidden') === 'true')
+      return true;
     const style = document.defaultView?.getComputedStyle(current);
-    if (style?.display === 'none' || style?.visibility === 'hidden' || style?.visibility === 'collapse') {
+    if (
+      style?.display === 'none' ||
+      style?.visibility === 'hidden' ||
+      style?.visibility === 'collapse'
+    ) {
       return true;
     }
     if (current === root) break;
@@ -82,7 +89,8 @@ function isExcluded(element: Element, root: Element): boolean {
 
 function readText(element: Element): string {
   const clone = element.cloneNode(true) as Element;
-  clone.querySelectorAll('.reference, .mw-ref, .mw-cite-backlink, .mw-editsection, .noprint')
+  clone
+    .querySelectorAll('.reference, .mw-ref, .mw-cite-backlink, .mw-editsection, .noprint')
     .forEach((node) => node.remove());
   return normalizeWhitespace(clone.textContent ?? '');
 }
@@ -95,9 +103,10 @@ export function extractVisibleArticleParagraphs(
     throw new Error('The current page is not an English Wikipedia article in the main namespace.');
   }
 
-  const root = document.querySelector('#mw-content-text .mw-parser-output')
-    ?? document.querySelector('main .mw-parser-output')
-    ?? document.querySelector('#mw-content-text');
+  const root =
+    document.querySelector('#mw-content-text .mw-parser-output') ??
+    document.querySelector('main .mw-parser-output') ??
+    document.querySelector('#mw-content-text');
   if (!root) throw new Error('Could not find the rendered Wikipedia article body.');
 
   const title = normalizeWhitespace(
@@ -117,9 +126,10 @@ export function extractVisibleArticleParagraphs(
       if (!heading) continue;
       fallbackSectionIndex += 1;
       const sectionOwner = element.closest('[data-mw-section-id]');
-      currentSectionId = sectionOwner?.getAttribute('data-mw-section-id')
-        ?? element.getAttribute('data-mw-section-id')
-        ?? `heading-${fallbackSectionIndex}`;
+      currentSectionId =
+        sectionOwner?.getAttribute('data-mw-section-id') ??
+        element.getAttribute('data-mw-section-id') ??
+        `heading-${fallbackSectionIndex}`;
       currentSectionHeading = heading;
       continue;
     }

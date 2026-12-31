@@ -13,10 +13,12 @@ export interface SectionQuizUnits {
 }
 
 export function getQuizButtonParagraphIds(sections: readonly SectionQuizUnits[]): string[] {
-  return sections.flatMap((section) => section.groups
-    .filter((group) => group.quizWorthy)
-    .map((group) => group.paragraphIds[group.paragraphIds.length - 1]!)
-    .filter(Boolean));
+  return sections.flatMap((section) =>
+    section.groups
+      .filter((group) => group.quizWorthy)
+      .map((group) => group.paragraphIds[group.paragraphIds.length - 1]!)
+      .filter(Boolean),
+  );
 }
 
 /** Inactive fallback: one quiz unit per extracted paragraph. */
@@ -28,7 +30,10 @@ export function createParagraphQuizUnits(article: ExtractedArticle): SectionQuiz
       sectionHeading: paragraph.sectionHeading,
       groups: [],
     };
-    section.groups.push({ paragraphIds: [paragraph.id], quizWorthy: paragraph.text.trim().length >= 40 });
+    section.groups.push({
+      paragraphIds: [paragraph.id],
+      quizWorthy: paragraph.text.trim().length >= 40,
+    });
     sections.set(paragraph.sectionId, section);
   }
   return [...sections.values()];

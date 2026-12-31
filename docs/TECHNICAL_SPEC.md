@@ -124,8 +124,8 @@ Questions are independent from fact FSRS state. Generate varied recall and expla
 
 PostgreSQL relational model (logical schema; Codex finalizes SQL types/DDL, constraints and indexes in migrations):
 
-| Table                  | Essential fields / purpose                                                                                                                                                                           |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Table                | Essential fields / purpose                                                                                                                                                                           |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `user_articles`      | UUID, owner UUID FK to auth.users, wiki identifier (host/site), Wikipedia page ID, current article title, canonical URL, timestamps; unique (owner, wiki, page ID)                                   |
 | `studied_partitions` | UUID, owner, article FK, revision ID, section ID/heading, ordered paragraph references/fingerprint, saved/completion timestamp; unique source partition within article/revision                      |
 | `facts`              | UUID, owner, article FK, self-contained original-worded statement, normalized fingerprint, active/conflict status, created/updated timestamps; unique normalized active fact per article             |

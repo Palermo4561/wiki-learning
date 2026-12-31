@@ -9,8 +9,13 @@ import {
   rejectDuplicateQuestionText,
 } from './immediate-quiz-question-types';
 
-export const mixedImmediateQuestionSchema = z.discriminatedUnion('type', [multipleChoiceQuestionSchema, fillBlankQuestionSchema]);
-export const mixedImmediateQuizSchema = z.object({ questions: z.array(mixedImmediateQuestionSchema).min(1).max(5) }).strict()
+export const mixedImmediateQuestionSchema = z.discriminatedUnion('type', [
+  multipleChoiceQuestionSchema,
+  fillBlankQuestionSchema,
+]);
+export const mixedImmediateQuizSchema = z
+  .object({ questions: z.array(mixedImmediateQuestionSchema).min(1).max(5) })
+  .strict()
   .superRefine((quiz, ctx) => rejectDuplicateQuestionText(quiz.questions, ctx));
 
 export const mixedImmediateQuizConstraint = createImmediateQuizConstraint([

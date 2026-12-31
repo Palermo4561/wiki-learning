@@ -41,9 +41,7 @@ describe('validatePartitionResult', () => {
 
   it('rejects invented paragraph IDs', () => {
     const result = {
-      groups: [
-        { paragraphIds: ['para-001', 'para-002', 'para-004'], quizWorthy: true },
-      ],
+      groups: [{ paragraphIds: ['para-001', 'para-002', 'para-004'], quizWorthy: true }],
     };
 
     expect(() => validatePartitionResult(result, expectedIds)).toThrow('unknown paragraph ID');
@@ -57,12 +55,15 @@ describe('validatePartitionResult', () => {
       ],
     };
 
-    expect(() => validatePartitionResult(result, expectedIds)).toThrow('input order and contiguous groups');
+    expect(() => validatePartitionResult(result, expectedIds)).toThrow(
+      'input order and contiguous groups',
+    );
   });
 
   it('rejects malformed result shapes', () => {
-    expect(() => validatePartitionResult({ groups: [{ paragraphIds: ['para-001'] }] }, expectedIds))
-      .toThrow('Invalid partition shape');
+    expect(() =>
+      validatePartitionResult({ groups: [{ paragraphIds: ['para-001'] }] }, expectedIds),
+    ).toThrow('Invalid partition shape');
   });
 });
 

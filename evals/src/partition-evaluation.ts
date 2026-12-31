@@ -34,7 +34,9 @@ export function checkPartitionInvariants(
     }
 
     if (new Set(locations.map((location) => location!.index)).size !== 1) {
-      failures.push(`Paragraphs that should stay together were split: ${requiredGroup.join(', ')}.`);
+      failures.push(
+        `Paragraphs that should stay together were split: ${requiredGroup.join(', ')}.`,
+      );
     }
   }
 
@@ -47,7 +49,9 @@ export function describePreferredGroupingDifferences(
 ): string[] {
   const differences: string[] = [];
   if (actual.groups.length !== preferred.groups.length) {
-    differences.push(`Preferred example has ${preferred.groups.length} groups; this run has ${actual.groups.length}.`);
+    differences.push(
+      `Preferred example has ${preferred.groups.length} groups; this run has ${actual.groups.length}.`,
+    );
   }
 
   const groupCount = Math.max(actual.groups.length, preferred.groups.length);

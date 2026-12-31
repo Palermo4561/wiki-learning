@@ -58,8 +58,9 @@ describe('extractVisibleArticleParagraphs', () => {
       <div hidden><p>Hidden text.</p></div>
     `);
 
-    expect(extractVisibleArticleParagraphs(document).paragraphs.map(({ text }) => text))
-      .toEqual(['Visible article prose.']);
+    expect(extractVisibleArticleParagraphs(document).paragraphs.map(({ text }) => text)).toEqual([
+      'Visible article prose.',
+    ]);
   });
 
   it('returns paragraph and per-section counts without returning paragraph text', () => {
@@ -79,9 +80,12 @@ describe('extractVisibleArticleParagraphs', () => {
   });
 
   it('rejects a page without the selected main-namespace tab', () => {
-    const document = new JSDOM('<!doctype html><html><body><div class="mw-parser-output"><p>Text</p></div></body></html>')
-      .window.document;
+    const document = new JSDOM(
+      '<!doctype html><html><body><div class="mw-parser-output"><p>Text</p></div></body></html>',
+    ).window.document;
 
-    expect(() => extractVisibleArticleParagraphs(document)).toThrow('not an English Wikipedia article');
+    expect(() => extractVisibleArticleParagraphs(document)).toThrow(
+      'not an English Wikipedia article',
+    );
   });
 });

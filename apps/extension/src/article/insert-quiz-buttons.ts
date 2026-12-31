@@ -8,7 +8,11 @@ export function insertQuizButtons(
     const id = unitIds.at(-1);
     if (!id) continue;
     const paragraph = paragraphElements.get(id);
-    if (!paragraph || paragraph.nextElementSibling?.getAttribute('data-wiki-learning-button-for') === id) continue;
+    if (
+      !paragraph ||
+      paragraph.nextElementSibling?.getAttribute('data-wiki-learning-button-for') === id
+    )
+      continue;
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = 'Generate quiz';

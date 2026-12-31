@@ -9,8 +9,10 @@ export interface LengthPartitionOptions {
   earlySplitNextThreshold: number;
 }
 export const DEFAULT_LENGTH_PARTITION_OPTIONS: LengthPartitionOptions = {
-  targetMinimum: 500, remainderThreshold: 400,
-  earlySplitCurrentMinimum: 300, earlySplitNextThreshold: 1100,
+  targetMinimum: 500,
+  remainderThreshold: 400,
+  earlySplitCurrentMinimum: 300,
+  earlySplitNextThreshold: 1100,
 };
 
 /** Deterministically groups quiz-worthy paragraphs without invoking a model. */
@@ -21,7 +23,10 @@ export function createLengthBasedQuizUnits(
   const sections = new Map<string, { heading: string; groups: ParagraphQuizGroup[] }>();
   for (const paragraph of article.paragraphs) {
     if (paragraph.text.trim().length < 40) continue;
-    const section = sections.get(paragraph.sectionId) ?? { heading: paragraph.sectionHeading, groups: [] };
+    const section = sections.get(paragraph.sectionId) ?? {
+      heading: paragraph.sectionHeading,
+      groups: [],
+    };
     section.groups.push({ paragraphIds: [paragraph.id], quizWorthy: true });
     sections.set(paragraph.sectionId, section);
   }
@@ -33,7 +38,11 @@ export function createLengthBasedQuizUnits(
   }));
 }
 
-function groupSection(groups: ParagraphQuizGroup[], paragraphs: ExtractedArticle['paragraphs'], options: LengthPartitionOptions): ParagraphQuizGroup[] {
+function groupSection(
+  groups: ParagraphQuizGroup[],
+  paragraphs: ExtractedArticle['paragraphs'],
+  options: LengthPartitionOptions,
+): ParagraphQuizGroup[] {
   const textById = new Map(paragraphs.map((paragraph) => [paragraph.id, paragraph.text]));
   const result: ParagraphQuizGroup[] = [];
   let current: string[] = [];
@@ -41,7 +50,10 @@ function groupSection(groups: ParagraphQuizGroup[], paragraphs: ExtractedArticle
   for (let i = 0; i < groups.length; i += 1) {
     const id = groups[i]!.paragraphIds[0];
     const nextLength = textById.get(id)?.trim().length ?? 0;
-    if (length >= options.earlySplitCurrentMinimum && nextLength > options.earlySplitNextThreshold) {
+    if (
+      length >= options.earlySplitCurrentMinimum &&
+      nextLength > options.earlySplitNextThreshold
+    ) {
       result.push({ paragraphIds: [...current], quizWorthy: true });
       current = [];
       length = 0;
@@ -49,7 +61,9 @@ function groupSection(groups: ParagraphQuizGroup[], paragraphs: ExtractedArticle
     current.push(id);
     length += nextLength;
     if (length < options.targetMinimum) continue;
-    const remainingLength = groups.slice(i + 1).reduce((sum, group) => sum + (textById.get(group.paragraphIds[0])?.trim().length ?? 0), 0);
+    const remainingLength = groups
+      .slice(i + 1)
+      .reduce((sum, group) => sum + (textById.get(group.paragraphIds[0])?.trim().length ?? 0), 0);
     if (remainingLength >= options.remainderThreshold) {
       result.push({ paragraphIds: [...current], quizWorthy: true });
       current = [];
