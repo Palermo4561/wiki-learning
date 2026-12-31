@@ -13,15 +13,26 @@
     "lint": "oxlint",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
+    "prepare": "husky",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
     "postinstall": "patch-package",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test --workspace=@wiki-learning/evals && npm run build"
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test --workspace=@wiki-learning/evals && npm run build",
+    "lint-staged": "lint-staged"
   },
   "devDependencies": {
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0",
     "oxfmt": "^0.85.0",
     "oxlint": "^1.100.0",
     "patch-package": "^8.0.1",
     "supabase": "^3.8.0"
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx,mjs,cjs}": [
+      "oxfmt",
+      "oxlint"
+    ],
+    "*.{json,jsonc,md,css,html,yml,yaml,toml}": "oxfmt"
   }
 }
