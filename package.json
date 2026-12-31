@@ -4,10 +4,12 @@
   "private": true,
   "workspaces": [
     "apps/extension",
-    "evals"
+    "evals",
+    "packages/database"
   ],
   "scripts": {
     "dev:extension": "npm run dev --workspace=@wiki-learning/extension",
+    "db:types": "supabase gen types --lang typescript --schema public > packages/database/src/database.types.ts",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
     "postinstall": "patch-package"
