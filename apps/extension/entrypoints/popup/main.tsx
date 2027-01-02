@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createDatabaseClient, type DatabaseSession } from '@wiki-learning/database';
 import {
   ARTICLE_EXTRACTION_REQUEST,
   type ArticleExtractionDiagnostics,
@@ -13,7 +14,17 @@ import {
 } from '../../src/article/content-script-messaging';
 import { chromePromptProvider } from '../../src/ai/chrome-prompt-provider';
 import { ProviderError } from '../../src/ai/provider';
+import { signInWithGoogle } from '../../src/auth/google-oauth';
 import './style.css';
+
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const supabase =
+  supabaseUrl && supabasePublishableKey
+    ? createDatabaseClient(supabaseUrl, supabasePublishableKey, {
+        auth: { flowType: 'pkce', detectSessionInUrl: false },
+      })
+    : null;
 
 function Popup() {
   const [status, setStatus] = useState('Ready to check Chrome’s on-device model.');
@@ -25,7 +36,56 @@ function Popup() {
   const [inspectionError, setInspectionError] = useState('');
   const [inspecting, setInspecting] = useState(false);
   const [unitStatus, setUnitStatus] = useState('');
+  const [session, setSession] = useState<DatabaseSession | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState('');
   const controller = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    if (!supabase) return;
+    let mounted = true;
+    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+      setAuthError('');
+    });
+    void supabase.auth.getSession().then(({ data: result, error }) => {
+      if (!mounted) return;
+      if (error) setAuthError(error.message);
+      else setSession(result.session);
+    });
+    return () => {
+      mounted = false;
+      data.subscription.unsubscribe();
+    };
+  }, []);
+
+  async function handleGoogleSignIn() {
+    if (!supabase) return;
+    setAuthBusy(true);
+    setAuthError('');
+    try {
+      await signInWithGoogle(supabase, browser.identity);
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : 'Google sign-in failed.');
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  async function handleSignOut() {
+    if (!supabase) return;
+    setAuthBusy(true);
+    setAuthError('');
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      setSession(null);
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : 'Sign-out failed.');
+    } finally {
+      setAuthBusy(false);
+    }
+  }
 
   async function inspectCurrentArticle() {
     setInspecting(true);
@@ -116,6 +176,27 @@ function Popup() {
   return (
     <main>
       <h1>Wikipedia Learning</h1>
+      <section aria-label="Account">
+        <h2>Account</h2>
+        {!supabase ? (
+          <p>
+            Set the Supabase URL and publishable key in the extension’s local environment to sign
+            in.
+          </p>
+        ) : session ? (
+          <>
+            <p>Signed in{session.user.email ? ` as ${session.user.email}` : ''}.</p>
+            <button type="button" onClick={handleSignOut} disabled={authBusy}>
+              {authBusy ? 'Signing out…' : 'Sign out'}
+            </button>
+          </>
+        ) : (
+          <button type="button" onClick={handleGoogleSignIn} disabled={authBusy}>
+            {authBusy ? 'Signing in…' : 'Sign in with Google'}
+          </button>
+        )}
+        {authError && <p role="alert">{authError}</p>}
+      </section>
       <p>Chrome MV3 on-device inference feasibility check.</p>
       <button type="button" onClick={runPrompt} disabled={running}>
         {running ? 'Checking model…' : 'Check model and generate'}

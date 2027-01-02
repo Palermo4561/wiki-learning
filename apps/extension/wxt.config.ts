@@ -6,7 +6,7 @@ export default defineConfig({
     name: 'Wikipedia Learning',
     description: 'Practice and retain what you learn on Wikipedia.',
     version: '0.1.0',
-    permissions: ['activeTab', 'scripting'],
+    permissions: ['activeTab', 'identity', 'scripting'],
     host_permissions: ['https://en.wikipedia.org/*'],
   },
   webExt: {
